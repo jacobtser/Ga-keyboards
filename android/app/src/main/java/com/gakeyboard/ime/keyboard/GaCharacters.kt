@@ -44,6 +44,25 @@ object GaCharacters {
     fun lowercaseVariants(base: String): List<String> = variantsFor(base, uppercase = false)
 
     /**
+     * ɛ, ŋ and ɔ sit where q, x and v are on QWERTY, so those Latin letters
+     * are offered at the end of the long-press strip on the key that replaced
+     * them. This keeps email addresses, URLs and loanwords typeable.
+     */
+    private val latinFallbacks: Map<String, String> = mapOf("ɛ" to "q", "ŋ" to "x", "ɔ" to "v")
+
+    fun latinFallback(base: String): String? = latinFallbacks[base]
+
+    /** True when holding the key opens a strip of alternatives. */
+    fun hasPopup(base: String): Boolean = isVowel(base) || latinFallbacks.containsKey(base)
+
+    /** Everything shown in the long-press strip: vowel forms, then any Latin fallback. */
+    fun popupVariants(base: String, uppercase: Boolean): List<String> {
+        val forms = if (isVowel(base)) variantsFor(base, uppercase) else listOf(if (uppercase) uppercase(base) else base)
+        val fallback = latinFallbacks[base] ?: return forms
+        return forms + if (uppercase) uppercase(fallback) else fallback
+    }
+
+    /**
      * Uppercases a Ga letter without disturbing combining marks. Kotlin's
      * locale-aware uppercase is deliberately avoided so the result is stable
      * on every device.

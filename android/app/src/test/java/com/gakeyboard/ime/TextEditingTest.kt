@@ -2,6 +2,8 @@ package com.gakeyboard.ime
 
 import com.gakeyboard.ime.keyboard.TextEditing
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TextEditingTest {
@@ -39,5 +41,22 @@ class TextEditingTest {
     @Test
     fun `a lone combining mark is removable`() {
         assertEquals(1, TextEditing.trailingClusterLength("\u0301"))
+    }
+
+    @Test
+    fun `double space after a word becomes a full stop`() {
+        assertTrue(TextEditing.endsWordThenSpace("Ojekoo "))
+        assertTrue(TextEditing.endsWordThenSpace("2026 "))
+        assertTrue(TextEditing.endsWordThenSpace("lɛ̃́ "))
+    }
+
+    @Test
+    fun `double space is left alone after punctuation, spaces or nothing`() {
+        assertFalse(TextEditing.endsWordThenSpace("What? "))
+        assertFalse(TextEditing.endsWordThenSpace("Hi. "))
+        assertFalse(TextEditing.endsWordThenSpace("  "))
+        assertFalse(TextEditing.endsWordThenSpace(" "))
+        assertFalse(TextEditing.endsWordThenSpace("word"))
+        assertFalse(TextEditing.endsWordThenSpace(null))
     }
 }

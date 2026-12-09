@@ -12,11 +12,12 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
 
         GaFont.registerBundledFont()
         SharedSettings.registerDefaults()
-        primaryLanguage = "ga"
+        primaryLanguage = "gaa" // ISO 639-3 for Ga ("ga" would be Irish)
 
         keyboardView = KeyboardView(frame: .zero)
         keyboardView.translatesAutoresizingMaskIntoConstraints = false
         keyboardView.delegate = self
+        keyboardView.inputModeController = self
         view.addSubview(keyboardView)
 
         NSLayoutConstraint.activate([
@@ -39,7 +40,7 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         loadSettings()
-        keyboardView.beginInput()
+        keyboardView.beginInput(startPage: initialPage, showsGlobe: needsInputModeSwitchKey)
         keyboardView.setReturnLabel(returnLabel)
         updateHeightIfNeeded()
         updateShiftState()
@@ -104,11 +105,46 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
 
     private var shouldAutoShift: Bool {
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        switch textDocumentProxy.autocapitalizationType ?? .sentences {
+        case .none:
+            return false
+        case .allCharacters:
+            return true
+        case .words:
+            return before.last.map { $0.isWhitespace } ?? true
+        case .sentences:
+            break
+        @unknown default:
+            break
+        }
         if before.isEmpty { return true }
         if before.hasSuffix("\n") { return true }
 
         let sentenceEnd = #"[.!?]["')\]]?\s$"#
         return before.range(of: sentenceEnd, options: .regularExpression) != nil
+    }
+
+    /// "word␣" → a second space becomes ". "; not after punctuation or spaces.
+    private func endsWordThenSpace(_ text: String) -> Bool {
+        guard text.hasSuffix(" "), let previous = text.dropLast().last else { return false }
+        return previous.isLetter || previous.isNumber
+    }
+
+    private var allowsDoubleSpacePeriod: Bool {
+        if textDocumentProxy.isSecureTextEntry == true { return false }
+        switch textDocumentProxy.keyboardType ?? .default {
+        case .emailAddress, .URL, .webSearch, .twitter: return false
+        default: return true
+        }
+    }
+
+    private var initialPage: KeyboardPage {
+        switch textDocumentProxy.keyboardType ?? .default {
+        case .numberPad, .decimalPad, .numbersAndPunctuation, .phonePad, .asciiCapableNumberPad:
+            return .symbols
+        default:
+            return .letters
+        }
     }
 
     private func updateShiftState() {
@@ -120,7 +156,7 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
         switch type {
         case .go:
             return "go"
-        case .search:
+        case .search, .google, .yahoo:
             return "search"
         case .send:
             return "send"
@@ -166,7 +202,8 @@ extension KeyboardViewController: KeyboardViewDelegate {
 
         if lastKeyWasSpace,
            now - lastSpaceTime <= 0.45,
-           before.hasSuffix(" ") {
+           allowsDoubleSpacePeriod,
+           endsWordThenSpace(before) {
             textDocumentProxy.deleteBackward()
             textDocumentProxy.insertText(". ")
             lastKeyWasSpace = false

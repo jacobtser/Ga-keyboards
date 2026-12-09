@@ -37,12 +37,25 @@ enum KeyboardPage {
 /// positions.
 enum KeyboardLayouts {
 
-    static func rows(for page: KeyboardPage) -> [KeyRowDefinition] {
+    /// - Parameter showsGlobe: false when iOS already shows its own keyboard
+    ///   switcher (`needsInputModeSwitchKey`); space takes the globe's width.
+    static func rows(for page: KeyboardPage, showsGlobe: Bool = true) -> [KeyRowDefinition] {
+        let rows: [KeyRowDefinition]
         switch page {
-        case .letters: return letterRows()
-        case .symbols: return symbolRows()
-        case .moreSymbols: return moreSymbolRows()
+        case .letters: rows = letterRows()
+        case .symbols: rows = symbolRows()
+        case .moreSymbols: rows = moreSymbolRows()
         }
+        guard !showsGlobe, let utility = rows.last else { return rows }
+        let globeWeight = utility.keys.first { $0.action == .globe }?.weight ?? 0
+        let keys = utility.keys.compactMap { key -> KeyDefinition? in
+            if key.action == .globe { return nil }
+            guard key.action == .space else { return key }
+            var widened = key
+            widened.weight += globeWeight
+            return widened
+        }
+        return rows.dropLast() + [KeyRowDefinition(keys: keys, inset: utility.inset)]
     }
 
     private static func letterRows() -> [KeyRowDefinition] {

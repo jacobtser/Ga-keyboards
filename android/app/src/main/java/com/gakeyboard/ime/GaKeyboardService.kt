@@ -9,11 +9,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.text.TextUtils
+import android.text.InputType
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.ContextCompat
+import com.gakeyboard.ime.keyboard.KeyboardPage
 import com.gakeyboard.ime.keyboard.KeyboardThemes
 import com.gakeyboard.ime.keyboard.KeyboardView
 import com.gakeyboard.ime.keyboard.TextEditing
@@ -41,7 +43,11 @@ class GaKeyboardService : InputMethodService(), KeyboardView.Listener {
             // the input connection is not usable yet. Hold the text until the
             // keyboard is shown in the target app again.
             pendingVoiceText = text
-            handler.postDelayed({ requestShowSelf(0) }, 150L)
+            // requestShowSelf exists from Android 9. On older versions the text
+            // is committed when the user returns to the field (onStartInputView).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                handler.postDelayed({ requestShowSelf(0) }, 150L)
+            }
             schedulePendingVoiceCommit()
         }
     }
@@ -74,7 +80,7 @@ class GaKeyboardService : InputMethodService(), KeyboardView.Listener {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         applyPreferences()
-        keyboardView.beginInput()
+        keyboardView.beginInput(initialPageFor(info))
         keyboardView.setReturnLabel(returnLabelFor(info))
         spaceArmed = false
         lastSpaceTapAt = 0L
@@ -152,13 +158,13 @@ class GaKeyboardService : InputMethodService(), KeyboardView.Listener {
         }
 
         val before = inputConnection.getTextBeforeCursor(32, 0)
-        val count = if (before.isNullOrEmpty()) {
-            1
+        if (before.isNullOrEmpty()) {
+            // Nothing visible before the cursor: send a real DEL key so chips,
+            // terminals and some web fields can handle it themselves.
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         } else {
-            TextEditing.trailingClusterLength(before).coerceAtLeast(1)
+            inputConnection.deleteSurroundingText(TextEditing.trailingClusterLength(before).coerceAtLeast(1), 0)
         }
-
-        inputConnection.deleteSurroundingText(count, 0)
         spaceArmed = false
         updateShiftState()
     }
@@ -167,7 +173,10 @@ class GaKeyboardService : InputMethodService(), KeyboardView.Listener {
         val inputConnection = currentInputConnection ?: return
         val now = SystemClock.uptimeMillis()
 
-        if (spaceArmed && now - lastSpaceTapAt <= DOUBLE_SPACE_WINDOW_MS) {
+        val isDoubleTap = spaceArmed && now - lastSpaceTapAt <= DOUBLE_SPACE_WINDOW_MS
+        if (isDoubleTap && allowsDoubleSpacePeriod() &&
+            TextEditing.endsWordThenSpace(inputConnection.getTextBeforeCursor(DOUBLE_SPACE_CONTEXT, 0))
+        ) {
             inputConnection.deleteSurroundingText(1, 0)
             inputConnection.commitText(". ", 1)
             spaceArmed = false
@@ -193,7 +202,8 @@ class GaKeyboardService : InputMethodService(), KeyboardView.Listener {
         ) {
             inputConnection.performEditorAction(action)
         } else {
-            inputConnection.commitText("\n", 1)
+            // A real Enter key event, so chat apps and single-line fields can react.
+            sendKeyChar('\n')
         }
 
         spaceArmed = false
@@ -256,15 +266,26 @@ class GaKeyboardService : InputMethodService(), KeyboardView.Listener {
         if (!::keyboardView.isInitialized) return
         val inputConnection = currentInputConnection ?: return
 
-        val capsMode = inputConnection.getCursorCapsMode(TextUtils.CAP_MODE_SENTENCES)
+        // Capitalise only when the field asks for it (never in email, URL or
+        // password fields); the caps flags in inputType are the request mask.
+        val inputType = currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL
+        val capsMode = if (inputType == InputType.TYPE_NULL) 0 else inputConnection.getCursorCapsMode(inputType)
         keyboardView.setAutoShift(capsMode != 0)
     }
 
-    private fun commitText(text: String) {
-        val inputConnection = currentInputConnection ?: return
-        inputConnection.commitText(text, 1)
-        updateShiftState()
+    private fun allowsDoubleSpacePeriod(): Boolean {
+        val inputType = currentInputEditorInfo?.inputType ?: return false
+        if (inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
+        return (inputType and InputType.TYPE_MASK_VARIATION) !in NO_PERIOD_VARIATIONS
     }
+
+    private fun initialPageFor(info: EditorInfo?): KeyboardPage =
+        when ((info?.inputType ?: 0) and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_NUMBER,
+            InputType.TYPE_CLASS_PHONE,
+            InputType.TYPE_CLASS_DATETIME -> KeyboardPage.SYMBOLS
+            else -> KeyboardPage.LETTERS
+        }
 
     private fun returnLabelFor(info: EditorInfo?): String {
         val options = info?.imeOptions ?: 0
@@ -276,12 +297,22 @@ class GaKeyboardService : InputMethodService(), KeyboardView.Listener {
             EditorInfo.IME_ACTION_SEND -> "send"
             EditorInfo.IME_ACTION_NEXT -> "next"
             EditorInfo.IME_ACTION_DONE -> "done"
+            EditorInfo.IME_ACTION_PREVIOUS -> "previous"
             else -> "return"
         }
     }
 
     private companion object {
         const val DOUBLE_SPACE_WINDOW_MS = 400L
+        const val DOUBLE_SPACE_CONTEXT = 8
+        val NO_PERIOD_VARIATIONS = setOf(
+            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_URI
+        )
         val PENDING_VOICE_COMMIT_DELAYS_MS = longArrayOf(400L, 900L, 1600L, 2600L)
     }
 }

@@ -31,7 +31,12 @@ final class KeyboardView: UIView {
         case locked
     }
 
+    /// Receives globe-key touches so iOS can switch keyboards (tap) or show
+    /// the keyboard list (long press), as Apple requires.
+    weak var inputModeController: UIInputViewController?
+
     private var page: KeyboardPage = .letters
+    private var showsGlobe = true
     private var rows: [KeyRowDefinition] = KeyboardLayouts.rows(for: .letters)
     private var buttons: [KeyButton] = []
     private var shiftState: ShiftState = .off
@@ -108,17 +113,26 @@ final class KeyboardView: UIView {
         var y = topPadding
         var buttonIndex = 0
 
-        for row in rows {
+        for (rowIndex, row) in rows.enumerated() {
             var totalWeight = row.inset * 2
             row.keys.forEach { totalWeight += $0.weight }
             let unit = contentWidth / max(totalWeight, 0.001)
             var x = sidePadding + row.inset * unit
 
-            for key in row.keys {
+            for (keyIndex, key) in row.keys.enumerated() {
                 let cellWidth = key.weight * unit
                 let cell = CGRect(x: x, y: y, width: cellWidth, height: rowHeight)
                 if buttonIndex < buttons.count {
-                    buttons[buttonIndex].frame = cell.insetBy(dx: keyGap / 2, dy: 0)
+                    let frame = cell.insetBy(dx: keyGap / 2, dy: 0)
+                    buttons[buttonIndex].frame = frame
+                    // Touch target covers the gaps around the key and, for outer
+                    // keys, the keyboard edges, so no tap lands on dead space.
+                    buttons[buttonIndex].hitOutsets = UIEdgeInsets(
+                        top: rowIndex == 0 ? frame.minY : keyGap / 2,
+                        left: keyIndex == 0 ? frame.minX : keyGap / 2,
+                        bottom: rowIndex == rows.count - 1 ? max(0, bounds.height - frame.maxY) : keyGap / 2,
+                        right: keyIndex == row.keys.count - 1 ? max(0, bounds.width - frame.maxX) : keyGap / 2
+                    )
                 }
                 buttonIndex += 1
                 x += cellWidth
@@ -163,11 +177,12 @@ final class KeyboardView: UIView {
         updateShiftUI()
     }
 
-    func beginInput() {
+    func beginInput(startPage: KeyboardPage = .letters, showsGlobe: Bool = true) {
         dismissPopup()
         abortDeleteRepeat()
-        page = .letters
-        rows = KeyboardLayouts.rows(for: .letters)
+        page = startPage
+        self.showsGlobe = showsGlobe
+        rows = KeyboardLayouts.rows(for: startPage, showsGlobe: showsGlobe)
         shiftState = .off
         userShift = false
         autoShift = false
@@ -263,7 +278,15 @@ final class KeyboardView: UIView {
                     palette: palette
                 )
                 button.addTarget(self, action: #selector(keyTouchDown(_:)), for: .touchDown)
-                button.addTarget(self, action: #selector(keyTapped(_:)), for: .touchUpInside)
+                if key.action == .globe, let controller = inputModeController {
+                    button.addTarget(
+                        controller,
+                        action: #selector(UIInputViewController.handleInputModeList(from:with:)),
+                        for: .allTouchEvents
+                    )
+                } else {
+                    button.addTarget(self, action: #selector(keyTapped(_:)), for: .touchUpInside)
+                }
 
                 if key.action == .delete {
                     button.addTarget(
@@ -284,7 +307,7 @@ final class KeyboardView: UIView {
 
                 if key.action == .character,
                    let character = key.character,
-                   GaCharacters.isVowel(character) {
+                   GaCharacters.hasPopup(character) {
                     let longPress = UILongPressGestureRecognizer(
                         target: self,
                         action: #selector(handleVowelLongPress(_:))
@@ -378,8 +401,8 @@ final class KeyboardView: UIView {
             )
 
             if let character = button.definition.character,
-               GaCharacters.isVowel(character) {
-                let variants = GaCharacters.variants(for: character, uppercase: active)
+               GaCharacters.hasPopup(character) {
+                let variants = GaCharacters.popupVariants(for: character, uppercase: active)
                 variants.dropFirst().forEach {
                     accessibilityVariantsByName["Type \($0)"] = $0
                 }
@@ -440,7 +463,7 @@ final class KeyboardView: UIView {
         dismissPopup()
         abortDeleteRepeat()
         page = newPage
-        rows = KeyboardLayouts.rows(for: newPage)
+        rows = KeyboardLayouts.rows(for: newPage, showsGlobe: showsGlobe)
         shiftState = newPage == .letters && autoShift ? .oneShot : .off
         userShift = false
         lastShiftTapTime = 0
@@ -568,9 +591,9 @@ final class KeyboardView: UIView {
 
     private func makeAccentPopup(for button: KeyButton) -> AccentPopupView? {
         guard let base = button.definition.character,
-              GaCharacters.isVowel(base) else { return nil }
+              GaCharacters.hasPopup(base) else { return nil }
 
-        let variants = GaCharacters.variants(for: base, uppercase: shiftState != .off)
+        let variants = GaCharacters.popupVariants(for: base, uppercase: shiftState != .off)
         guard variants.count > 1 else { return nil }
 
         var fontSize: CGFloat = 21
@@ -645,6 +668,15 @@ private final class KeyButton: UIButton {
 
     let keyID: Int
     let definition: KeyDefinition
+    /// How far the touch target extends beyond the visible key.
+    var hitOutsets: UIEdgeInsets = .zero
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        bounds.inset(by: UIEdgeInsets(
+            top: -hitOutsets.top, left: -hitOutsets.left,
+            bottom: -hitOutsets.bottom, right: -hitOutsets.right
+        )).contains(point)
+    }
 
     private var palette: KeyboardPalette
     private var shiftActive = false
@@ -681,7 +713,7 @@ private final class KeyButton: UIButton {
             )
         }
 
-        if let character = definition.character, GaCharacters.isVowel(character) {
+        if let character = definition.character, GaCharacters.hasPopup(character) {
             accentDot.isUserInteractionEnabled = false
             accentDot.backgroundColor = palette.secondaryText.withAlphaComponent(0.45)
             accentDot.layer.cornerRadius = 1.5

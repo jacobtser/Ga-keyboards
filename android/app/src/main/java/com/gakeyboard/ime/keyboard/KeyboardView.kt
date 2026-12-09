@@ -16,7 +16,6 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
-import android.view.SoundEffectConstants
 import android.view.View
 import androidx.core.view.ViewCompat
 import com.gakeyboard.ime.KeyboardPreferences
@@ -110,6 +109,7 @@ class KeyboardView @JvmOverloads constructor(
     private var preview: Preview? = null
     private var accentPopup: AccentPopup? = null
     private var isTouchActive = false
+    private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private var touchCancelled = false
     private var longPressFired = false
 
@@ -144,7 +144,7 @@ class KeyboardView @JvmOverloads constructor(
         when {
             key.action == KeyAction.CHARACTER &&
                 key.character != null &&
-                GaCharacters.isVowel(key.character) -> {
+                GaCharacters.hasPopup(key.character) -> {
                 showAccentPopup(cell)
                 longPressFired = true
             }
@@ -195,10 +195,10 @@ class KeyboardView @JvmOverloads constructor(
         a11yHelper.invalidateRoot()
     }
 
-    fun beginInput() {
+    fun beginInput(startPage: KeyboardPage = KeyboardPage.LETTERS) {
         handler.removeCallbacks(longPressRunnable)
         handler.removeCallbacks(deleteRepeatRunnable)
-        page = KeyboardPage.LETTERS
+        page = startPage
         pagesRows = KeyboardLayouts.rows(page)
         shiftMode = ShiftMode.OFF
         userShift = false
@@ -293,12 +293,14 @@ class KeyboardView @JvmOverloads constructor(
 
             row.keys.forEachIndexed { keyIndex, key ->
                 val cellWidth = key.weight * unit
-                val cell = RectF(x, y, x + cellWidth, y + rowH)
-                val rect = RectF(
-                    cell.left + keyGap / 2f,
-                    cell.top,
-                    cell.right - keyGap / 2f,
-                    cell.bottom
+                val rect = RectF(x + keyGap / 2f, y, x + cellWidth - keyGap / 2f, y + rowH)
+                // The touch target covers the gaps around the key (and the
+                // keyboard edges for outer keys) so no tap lands on dead space.
+                val cell = RectF(
+                    if (keyIndex == 0) 0f else x,
+                    if (rowIndex == 0) 0f else y - keyGap / 2f,
+                    if (keyIndex == row.keys.lastIndex) width.toFloat() else x + cellWidth,
+                    if (rowIndex == pagesRows.lastIndex) Float.MAX_VALUE else y + rowH + keyGap / 2f
                 )
                 computed.add(Cell(rowIndex * 100 + keyIndex, key, cell, rect))
                 x += cellWidth
@@ -344,7 +346,7 @@ class KeyboardView @JvmOverloads constructor(
                     color = primaryText
                 )
 
-                if (key.character != null && GaCharacters.isVowel(key.character)) {
+                if (key.character != null && GaCharacters.hasPopup(key.character)) {
                     accentHintPaint.color = withAlpha(palette.secondaryText, 115)
                     canvas.drawCircle(
                         cell.rect.right - dp(6.5f),
@@ -541,9 +543,9 @@ class KeyboardView @JvmOverloads constructor(
     private fun showAccentPopup(cell: Cell) {
         if (page != KeyboardPage.LETTERS) return
         val character = cell.key.character ?: return
-        if (!GaCharacters.isVowel(character)) return
+        if (!GaCharacters.hasPopup(character)) return
 
-        val variants = GaCharacters.variantsFor(character, isShiftActive())
+        val variants = GaCharacters.popupVariants(character, isShiftActive())
         if (variants.size <= 1) return
 
         val gap = dp(4f)
@@ -612,7 +614,7 @@ class KeyboardView @JvmOverloads constructor(
         val delay = when {
             cell.key.action == KeyAction.CHARACTER &&
                 cell.key.character != null &&
-                GaCharacters.isVowel(cell.key.character) -> LONG_PRESS_VOWEL_MS
+                GaCharacters.hasPopup(cell.key.character) -> LONG_PRESS_VOWEL_MS
 
             cell.key.action == KeyAction.SHIFT ||
                 cell.key.action == KeyAction.GLOBE -> LONG_PRESS_OTHER_MS
@@ -623,101 +625,129 @@ class KeyboardView @JvmOverloads constructor(
         handler.postDelayed(longPressRunnable, delay)
     }
 
+    /**
+     * One key is tracked at a time. When a second finger lands while a key is
+     * still held (fast two-thumb typing), the held key is committed first and
+     * the new finger becomes the tracked one, so no letter is dropped.
+     */
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                val cell = findCell(event.x, event.y) ?: return false
-                parent?.requestDisallowInterceptTouchEvent(true)
-                isTouchActive = true
-                touchCancelled = false
-                longPressFired = false
-                activeCell = cell
-                pressedCellId = cell.id
-                preview = if (cell.key.action == KeyAction.CHARACTER) {
-                    Preview(displayCharacter(cell.key), RectF(cell.rect))
-                } else {
-                    null
-                }
+            MotionEvent.ACTION_DOWN -> return startTouch(event, 0)
 
-                if (cell.key.action == KeyAction.DELETE) {
-                    listener?.onDelete()
-                    handler.postDelayed(deleteRepeatRunnable, DELETE_REPEAT_DELAY)
-                } else {
-                    scheduleLongPress(cell)
-                }
-
-                playKeyFeedback()
-                invalidate()
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (accentPopup != null) return true
+                if (isTouchActive) commitHeldKeyForNewTouch()
+                startTouch(event, event.actionIndex)
                 return true
             }
 
             MotionEvent.ACTION_MOVE -> {
                 if (!isTouchActive) return true
-
-                if (accentPopup != null) {
-                    updatePopupSelection(event.x, event.y)
-                    return true
-                }
-
-                val cell = activeCell ?: return true
-                if (!touchCancelled && !cell.cell.contains(event.x, event.y)) {
-                    handler.removeCallbacks(longPressRunnable)
-                    handler.removeCallbacks(deleteRepeatRunnable)
-                    touchCancelled = true
-                    pressedCellId = null
-                    preview = null
-                    invalidate()
-                }
+                val index = event.findPointerIndex(activePointerId)
+                if (index < 0) return true
+                moveTouch(event.getX(index), event.getY(index))
                 return true
             }
 
-            MotionEvent.ACTION_UP -> {
-                if (!isTouchActive) return false
-                isTouchActive = false
-                handler.removeCallbacks(longPressRunnable)
-                handler.removeCallbacks(deleteRepeatRunnable)
-
-                val popup = accentPopup
-                if (popup != null) {
-                    when {
-                        popup.selected >= 0 -> commitCharacter(popup.variants[popup.selected])
-                        activeCell?.cell?.contains(event.x, event.y) == true ->
-                            commitCharacter(popup.variants.first())
-                    }
-                    clearInteraction()
-                    invalidate()
-                    return true
-                }
-
-                val cell = activeCell
-                val shouldActivate = cell != null &&
-                    !touchCancelled &&
-                    !longPressFired &&
-                    cell.cell.contains(event.x, event.y)
-
-                if (shouldActivate && cell != null) {
-                    performTap(cell)
-                }
-
-                clearInteraction()
-                invalidate()
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_POINTER_UP -> {
+                val index = event.actionIndex
+                if (!isTouchActive || event.getPointerId(index) != activePointerId) return true
+                endTouch(event.getX(index), event.getY(index))
                 return true
             }
 
             MotionEvent.ACTION_CANCEL -> {
-                isTouchActive = false
-                handler.removeCallbacks(longPressRunnable)
-                handler.removeCallbacks(deleteRepeatRunnable)
+                stopTouchTimers()
                 clearInteraction()
                 invalidate()
                 return true
             }
-
-            MotionEvent.ACTION_POINTER_DOWN,
-            MotionEvent.ACTION_POINTER_UP -> return true
         }
 
         return super.onTouchEvent(event)
+    }
+
+    private fun startTouch(event: MotionEvent, pointerIndex: Int): Boolean {
+        val cell = findCell(event.getX(pointerIndex), event.getY(pointerIndex)) ?: return false
+        parent?.requestDisallowInterceptTouchEvent(true)
+        activePointerId = event.getPointerId(pointerIndex)
+        isTouchActive = true
+        touchCancelled = false
+        longPressFired = false
+        activeCell = cell
+        pressedCellId = cell.id
+        preview = if (cell.key.action == KeyAction.CHARACTER) {
+            Preview(displayCharacter(cell.key), RectF(cell.rect))
+        } else {
+            null
+        }
+
+        if (cell.key.action == KeyAction.DELETE) {
+            listener?.onDelete()
+            handler.postDelayed(deleteRepeatRunnable, DELETE_REPEAT_DELAY)
+        } else {
+            scheduleLongPress(cell)
+        }
+
+        playKeyFeedback()
+        invalidate()
+        return true
+    }
+
+    private fun moveTouch(x: Float, y: Float) {
+        if (accentPopup != null) {
+            updatePopupSelection(x, y)
+            return
+        }
+
+        val cell = activeCell ?: return
+        if (!touchCancelled && !cell.cell.contains(x, y)) {
+            stopTouchTimers()
+            touchCancelled = true
+            pressedCellId = null
+            preview = null
+            invalidate()
+        }
+    }
+
+    private fun endTouch(x: Float, y: Float) {
+        stopTouchTimers()
+
+        val popup = accentPopup
+        if (popup != null) {
+            when {
+                popup.selected >= 0 -> commitCharacter(popup.variants[popup.selected])
+                activeCell?.cell?.contains(x, y) == true -> commitCharacter(popup.variants.first())
+            }
+            clearInteraction()
+            invalidate()
+            return
+        }
+
+        val cell = activeCell
+        if (cell != null && !touchCancelled && !longPressFired && cell.cell.contains(x, y)) {
+            performTap(cell)
+        }
+
+        clearInteraction()
+        invalidate()
+    }
+
+    /** Finishes the held key as a tap because another finger has started typing. */
+    private fun commitHeldKeyForNewTouch() {
+        stopTouchTimers()
+        val cell = activeCell
+        val shouldTap = cell != null && !touchCancelled && !longPressFired
+        clearInteraction()
+        if (shouldTap && cell != null) {
+            performTap(cell)
+        }
+    }
+
+    private fun stopTouchTimers() {
+        handler.removeCallbacks(longPressRunnable)
+        handler.removeCallbacks(deleteRepeatRunnable)
     }
 
     private fun performTap(cell: Cell) {
@@ -820,6 +850,7 @@ class KeyboardView @JvmOverloads constructor(
         preview = null
         accentPopup = null
         isTouchActive = false
+        activePointerId = MotionEvent.INVALID_POINTER_ID
         touchCancelled = false
         longPressFired = false
     }
@@ -829,7 +860,7 @@ class KeyboardView @JvmOverloads constructor(
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
         if (soundEnabled) {
-            audioManager?.playSoundEffect(SoundEffectConstants.CLICK)
+            audioManager?.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD)
         }
     }
 
@@ -894,8 +925,8 @@ class KeyboardView @JvmOverloads constructor(
     private fun accessibilityVariants(cell: Cell): List<String> {
         val character = cell.key.character ?: return emptyList()
         if (cell.key.action != KeyAction.CHARACTER) return emptyList()
-        if (!GaCharacters.isVowel(character)) return emptyList()
-        return GaCharacters.variantsFor(character, isShiftActive())
+        if (!GaCharacters.hasPopup(character)) return emptyList()
+        return GaCharacters.popupVariants(character, isShiftActive())
     }
 
     private fun accessibilityLabel(cell: Cell): String {

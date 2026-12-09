@@ -97,6 +97,25 @@ enum GaCharacters {
     /// Uppercases a Ga letter without disturbing combining marks. Foundation's
     /// locale-aware uppercase is deliberately avoided so the result is stable
     /// on every device and keyboard language.
+    /// ɛ, ŋ and ɔ sit where q, x and v are on QWERTY, so those Latin letters
+    /// are offered at the end of the long-press strip on the key that replaced
+    /// them. This keeps email addresses, URLs and loanwords typeable.
+    private static let latinFallbacks: [String: String] = ["ɛ": "q", "ŋ": "x", "ɔ": "v"]
+
+    /// True when holding the key opens a strip of alternatives.
+    static func hasPopup(_ character: String) -> Bool {
+        isVowel(character) || latinFallbacks[character] != nil
+    }
+
+    /// Everything shown in the long-press strip: vowel forms, then any Latin fallback.
+    static func popupVariants(for base: String, uppercase isUpper: Bool) -> [String] {
+        var forms = isVowel(base) ? variants(for: base, uppercase: isUpper) : [isUpper ? uppercase(base) : base]
+        if let fallback = latinFallbacks[base] {
+            forms.append(isUpper ? uppercase(fallback) : fallback)
+        }
+        return forms
+    }
+
     static func uppercase(_ text: String) -> String {
         guard let first = text.first else { return text }
         let upper = upperBases[first] ?? first.uppercased().first ?? first

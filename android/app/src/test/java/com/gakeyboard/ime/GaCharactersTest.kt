@@ -55,4 +55,15 @@ class GaCharactersTest {
         assertTrue(GaCharacters.isVowel("ɔ"))
         assertTrue(!GaCharacters.isVowel("ŋ"))
     }
+
+    @Test
+    fun `replaced QWERTY letters are reachable from the Ga key that took their place`() {
+        assertEquals("q", GaCharacters.popupVariants("ɛ", uppercase = false).last())
+        assertEquals("V", GaCharacters.popupVariants("ɔ", uppercase = true).last())
+        assertEquals(listOf("ŋ", "x"), GaCharacters.popupVariants("ŋ", uppercase = false))
+        assertEquals(listOf("Ŋ", "X"), GaCharacters.popupVariants("ŋ", uppercase = true))
+        assertEquals(GaCharacters.variantsFor("a", uppercase = false), GaCharacters.popupVariants("a", uppercase = false))
+        org.junit.Assert.assertTrue(GaCharacters.hasPopup("ŋ"))
+        org.junit.Assert.assertFalse(GaCharacters.hasPopup("z"))
+    }
 }
