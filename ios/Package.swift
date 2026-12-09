@@ -1,0 +1,13 @@
+// swift-tools-version:5.7
+// Lets `swift test` exercise the shared Ga character table without Xcode or a
+// simulator. The app itself is built from project.yml (XcodeGen).
+import PackageDescription
+
+let package = Package(
+    name: "GaKeyboardShared",
+    platforms: [.iOS(.v15), .macOS(.v12)],
+    targets: [
+        .target(name: "GaCharacters", path: "Shared", sources: ["GaCharacters.swift"]),
+        .testTarget(name: "GaCharactersTests", dependencies: ["GaCharacters"], path: "Tests/GaCharactersTests"),
+    ]
+)
