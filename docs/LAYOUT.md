@@ -42,6 +42,13 @@ nasal, nasal + acute, and nasal + grave. Tapping a vowel types the plain form.
 Pressing and holding opens an accent strip above the key; slide to the form you
 want and release.
 
+`ɛ`, `ŋ` and `ɔ` replace `q`, `x` and `v` on the QWERTY footprint, so those
+Latin letters are the last option in the strip of the key that took their
+place: hold `ɛ` → `q`, `ŋ` → `x`, `ɔ` → `v`.
+
+The keyboard is registered as Ga (`gaa`, Ghana). Note that `ga` is the code for
+Irish and must not be used.
+
 | Base | Plain | Acute | Grave | Nasal | Nasal + acute | Nasal + grave |
 | --- | --- | --- | --- | --- | --- | --- |
 | i | i | í | ì | ĩ | ĩ́ | ĩ̀ |

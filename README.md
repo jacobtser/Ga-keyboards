@@ -18,8 +18,12 @@ The keyboard is built as a real system keyboard on both platforms:
 - **Press-and-hold accents** — hold any vowel to open a strip with all six
   forms; slide to the one you want and release. Uppercase works too (`Ɛ`, `Ŋ`,
   `Ɔ`).
+- **q, x and v are still there** — `ɛ`, `ŋ` and `ɔ` take their QWERTY keys, so
+  hold `ɛ` for `q`, `ŋ` for `x` and `ɔ` for `v` (last option in the strip).
+  Email addresses, URLs and loanwords stay typeable.
 - **Shift and caps lock** — tap Shift for one capital, long-press it for caps
-  lock. Auto-shift follows the sentence context.
+  lock. Auto-shift follows the field's capitalisation setting (none in email,
+  URL or password fields).
 - **Numbers and symbols** — two symbol pages with the cedi sign (`₵`), common
   punctuation, brackets, currency and typographic quotes.
 - **Double-space period** — tap Space twice quickly to insert `. `.
