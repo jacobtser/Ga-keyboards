@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.GaKeyboard" parent="Base.Theme.GaKeyboard">
+        <item name="colorPrimary">@color/brand_green_light</item>
+        <item name="colorOnPrimary">@color/brand_green_on_container</item>
+        <item name="colorPrimaryContainer">@color/brand_green_dark</item>
+        <item name="colorOnPrimaryContainer">@color/brand_green_container</item>
+        <item name="colorSecondary">@color/brand_gold_container</item>
+        <item name="colorSurface">@color/charcoal_surface</item>
+        <item name="colorSurfaceVariant">@color/charcoal_surface_variant</item>
+        <item name="colorOnSurface">@color/charcoal_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/charcoal_on_surface_variant</item>
+        <item name="colorOutline">@color/charcoal_outline</item>
+        <item name="colorOutlineVariant">@color/charcoal_outline</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

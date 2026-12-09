@@ -15,8 +15,8 @@ struct ContentView: View {
     @State private var sampleText = ""
     @Environment(\.openURL) private var openURL
 
-    private let brandBlue = Color(red: 11 / 255, green: 121 / 255, blue: 174 / 255)
-    private let deepBlue = Color(red: 7 / 255, green: 87 / 255, blue: 121 / 255)
+    private let brandGreen = Color.kenteGreen
+    private let deepGreen = Color(red: 10 / 255, green: 77 / 255, blue: 57 / 255)
 
     private var themeMode: KeyboardThemeMode {
         KeyboardThemeMode(rawValue: themeModeRaw) ?? .system
@@ -47,7 +47,7 @@ struct ContentView: View {
             .padding(.bottom, 36)
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .tint(brandBlue)
+        .tint(brandGreen)
         .preferredColorScheme(preferredScheme)
     }
 
@@ -59,7 +59,7 @@ struct ContentView: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [brandBlue, deepBlue],
+                            colors: [brandGreen, deepGreen],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -69,7 +69,7 @@ struct ContentView: View {
                     .foregroundColor(.white)
             }
             .frame(width: 72, height: 72)
-            .shadow(color: brandBlue.opacity(0.25), radius: 10, x: 0, y: 6)
+            .shadow(color: brandGreen.opacity(0.25), radius: 10, x: 0, y: 6)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("Ga Keyboard")
@@ -89,7 +89,7 @@ struct ContentView: View {
             SectionHeader(
                 icon: "keyboard",
                 title: "Set up your keyboard",
-                tint: brandBlue
+                tint: brandGreen
             )
 
             StepRow(number: 1, text: "Open Settings → General → Keyboard → Keyboards → Add New Keyboard.")
@@ -114,7 +114,7 @@ struct ContentView: View {
 
     private var tryCard: some View {
         Card {
-            SectionHeader(icon: "hand.tap", title: "Try it", tint: brandBlue)
+            SectionHeader(icon: "hand.tap", title: "Try it", tint: brandGreen)
 
             ZStack(alignment: .topLeading) {
                 if sampleText.isEmpty {
@@ -148,7 +148,7 @@ struct ContentView: View {
 
     private var appearanceCard: some View {
         Card {
-            SectionHeader(icon: "paintbrush", title: "Appearance & feedback", tint: brandBlue)
+            SectionHeader(icon: "paintbrush", title: "Appearance & feedback", tint: brandGreen)
 
             Text("Keyboard theme")
                 .font(.subheadline.weight(.medium))
@@ -183,7 +183,7 @@ struct ContentView: View {
 
     private var voiceCard: some View {
         Card {
-            SectionHeader(icon: "mic", title: "Voice input", tint: brandBlue)
+            SectionHeader(icon: "mic", title: "Voice input", tint: brandGreen)
 
             Text("iOS does not let third-party keyboards open the microphone or start dictation. The microphone key on the Ga keyboard shows a reminder instead.")
                 .font(.subheadline)
@@ -199,7 +199,7 @@ struct ContentView: View {
 
     private var charactersCard: some View {
         Card {
-            SectionHeader(icon: "character.book.closed", title: "All supported vowel forms", tint: brandBlue)
+            SectionHeader(icon: "character.book.closed", title: "All supported vowel forms", tint: brandGreen)
 
             ForEach(GaCharacters.vowelBases, id: \.self) { base in
                 let forms = GaCharacters.lowercaseVariants(for: base)
@@ -231,7 +231,7 @@ struct ContentView: View {
 
     private var privacyCard: some View {
         Card {
-            SectionHeader(icon: "lock.shield", title: "Privacy first", tint: brandBlue)
+            SectionHeader(icon: "lock.shield", title: "Privacy first", tint: brandGreen)
 
             Text("This keyboard has no network access and never collects what you type. Settings are stored on your device. Nothing is sent to a server, and no analytics or advertising SDKs are included.")
                 .font(.footnote)
@@ -239,7 +239,7 @@ struct ContentView: View {
 
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.seal.fill")
-                    .foregroundColor(brandBlue)
+                    .foregroundColor(brandGreen)
                 Text("No internet permission · No keystroke logging")
                     .font(.caption.weight(.medium))
                     .foregroundColor(.secondary)
@@ -318,7 +318,7 @@ private struct StepRow: View {
                 .font(.caption.weight(.bold))
                 .foregroundColor(.white)
                 .frame(width: 22, height: 22)
-                .background(Color(red: 11 / 255, green: 121 / 255, blue: 174 / 255))
+                .background(Color.kenteGreen)
                 .clipShape(Circle())
 
             Text(text)
@@ -370,4 +370,9 @@ private struct GaTextEditor: UIViewRepresentable {
             text.wrappedValue = textView.text
         }
     }
+}
+
+private extension Color {
+    /// "Kente" brand green, shared with the keyboard's light-theme accent.
+    static let kenteGreen = Color(red: 15 / 255, green: 107 / 255, blue: 79 / 255)
 }

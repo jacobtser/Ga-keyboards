@@ -57,7 +57,8 @@ final class KeyboardView: UIView {
     private let topPadding: CGFloat = 6
     private let bottomPadding: CGFloat = 8
     private let keyGap: CGFloat = 6
-    private let keyCornerRadius: CGFloat = 6.5
+    private let keyCornerRadius: CGFloat = 9
+    private let popupPadding: CGFloat = 5
 
     private var rowHeight: CGFloat {
         if traitCollection.verticalSizeClass == .compact {
@@ -580,7 +581,7 @@ final class KeyboardView: UIView {
         }.max() ?? rowHeight)
         var totalWidth = cellWidth * CGFloat(variants.count)
             + keyGap * CGFloat(variants.count - 1)
-        let maximumWidth = bounds.width - sidePadding * 2
+        let maximumWidth = bounds.width - (sidePadding + popupPadding) * 2
 
         while totalWidth > maximumWidth && fontSize > 13 {
             fontSize -= 0.75
@@ -607,19 +608,27 @@ final class KeyboardView: UIView {
         if top < 1 {
             top = source.maxY + keyGap
         }
-        top = min(max(1, top), max(1, bounds.height - rowHeight - 1))
+        top = min(max(popupPadding, top), max(popupPadding, bounds.height - rowHeight - popupPadding))
 
-        let maximumLeft = max(sidePadding, bounds.width - sidePadding - totalWidth)
+        let edge = sidePadding + popupPadding
+        let maximumLeft = max(edge, bounds.width - edge - totalWidth)
         let left = min(
-            max(source.midX - totalWidth / 2, sidePadding),
+            max(source.midX - totalWidth / 2, edge),
             maximumLeft
         )
 
         return AccentPopupView(
-            frame: CGRect(x: left, y: top, width: totalWidth, height: rowHeight),
+            frame: CGRect(
+                x: left - popupPadding,
+                y: top - popupPadding,
+                width: totalWidth + popupPadding * 2,
+                height: rowHeight + popupPadding * 2
+            ),
             variants: variants,
             cellWidth: cellWidth,
+            cellHeight: rowHeight,
             gap: keyGap,
+            padding: popupPadding,
             font: font,
             palette: palette
         )
@@ -656,7 +665,10 @@ private final class KeyButton: UIButton {
         self.palette = palette
         super.init(frame: .zero)
 
-        layer.cornerRadius = 6.5
+        layer.cornerRadius = 9
+        layer.shadowOffset = CGSize(width: 0, height: 1.25)
+        layer.shadowRadius = 0
+        layer.shadowOpacity = 1
         titleLabel?.adjustsFontSizeToFitWidth = true
         titleLabel?.minimumScaleFactor = 0.55
         imageView?.contentMode = .scaleAspectFit
@@ -683,8 +695,8 @@ private final class KeyButton: UIButton {
 
         if let character = definition.character, GaCharacters.isVowel(character) {
             accentDot.isUserInteractionEnabled = false
-            accentDot.backgroundColor = palette.secondaryText.withAlphaComponent(0.45)
-            accentDot.layer.cornerRadius = 1.5
+            accentDot.backgroundColor = palette.accentHint
+            accentDot.layer.cornerRadius = 1.25
             addSubview(accentDot)
             accessibilityHint = "Press and hold for intonation choices"
         }
@@ -703,12 +715,17 @@ private final class KeyButton: UIButton {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        layer.shadowPath = UIBezierPath(
+            roundedRect: bounds,
+            cornerRadius: layer.cornerRadius
+        ).cgPath
         if accentDot.superview != nil {
+            // Gold marker: this vowel has an intonation strip.
             accentDot.frame = CGRect(
-                x: bounds.width - 8,
-                y: 6,
-                width: 3,
-                height: 3
+                x: bounds.midX - 5,
+                y: bounds.height - 6.5,
+                width: 10,
+                height: 2.5
             )
         }
     }
@@ -718,8 +735,11 @@ private final class KeyButton: UIButton {
 
         let isSpecial = definition.action != .character
         let isActiveShift = definition.action == .shift && shiftActive
+        let isReturn = definition.action == .returnKey
 
-        if isActiveShift {
+        if isReturn {
+            backgroundColor = isHighlighted ? palette.accentSelected : palette.accent
+        } else if isActiveShift {
             backgroundColor = palette.accent
         } else if isHighlighted {
             backgroundColor = isSpecial ? palette.specialKeyPressed : palette.keyPressed
@@ -727,9 +747,14 @@ private final class KeyButton: UIButton {
             backgroundColor = isSpecial ? palette.specialKeyBackground : palette.keyBackground
         }
 
+        // Hairline shadow for depth; dropped while pressed so the key reads
+        // as pushed in.
+        layer.shadowColor = palette.keyShadow.cgColor
+        layer.shadowOpacity = isHighlighted ? 0 : 1
+
         let textColor: UIColor
-        if isActiveShift {
-            textColor = .white
+        if isActiveShift || isReturn {
+            textColor = palette.onAccent
         } else {
             switch definition.action {
             case .space, .toSymbols, .toMoreSymbols, .toLetters:
@@ -742,7 +767,7 @@ private final class KeyButton: UIButton {
         setTitleColor(textColor, for: .normal)
         setTitleColor(textColor, for: .highlighted)
         tintColor = textColor
-        accentDot.backgroundColor = palette.secondaryText.withAlphaComponent(0.45)
+        accentDot.backgroundColor = palette.accentHint
     }
 
     func updateShift(active: Bool, locked: Bool, returnLabel: String) {
@@ -831,11 +856,15 @@ private final class AccentPopupView: UIView {
     private let gap: CGFloat
     private var palette: KeyboardPalette
 
+    /// One raised card holds every form; the selected one is filled with the
+    /// accent colour.
     init(
         frame: CGRect,
         variants: [String],
         cellWidth: CGFloat,
+        cellHeight: CGFloat,
         gap: CGFloat,
+        padding: CGFloat,
         font: UIFont,
         palette: KeyboardPalette
     ) {
@@ -848,17 +877,16 @@ private final class AccentPopupView: UIView {
         for (index, variant) in variants.enumerated() {
             let label = UILabel(
                 frame: CGRect(
-                    x: CGFloat(index) * (cellWidth + gap),
-                    y: 0,
+                    x: padding + CGFloat(index) * (cellWidth + gap),
+                    y: padding,
                     width: cellWidth,
-                    height: frame.height
+                    height: cellHeight
                 )
             )
             label.text = variant
             label.font = font
             label.textAlignment = .center
-            label.textColor = .white
-            label.layer.cornerRadius = 6.5
+            label.layer.cornerRadius = 9
             label.layer.masksToBounds = true
             label.isAccessibilityElement = false
             madeLabels.append(label)
@@ -866,7 +894,15 @@ private final class AccentPopupView: UIView {
         self.labels = madeLabels
 
         super.init(frame: frame)
-        backgroundColor = .clear
+        layer.cornerRadius = 14
+        layer.borderWidth = 1
+        layer.shadowOffset = CGSize(width: 0, height: 2)
+        layer.shadowRadius = 0
+        layer.shadowOpacity = 1
+        layer.shadowPath = UIBezierPath(
+            roundedRect: bounds,
+            cornerRadius: 14
+        ).cgPath
         labels.forEach { addSubview($0) }
         updateSelection()
     }
@@ -885,12 +921,13 @@ private final class AccentPopupView: UIView {
     }
 
     private func updateSelection() {
+        backgroundColor = palette.popupBackground
+        layer.borderColor = palette.popupBorder.cgColor
+        layer.shadowColor = palette.keyShadow.cgColor
         for (index, label) in labels.enumerated() {
-            label.backgroundColor = index == selectedIndex
-                ? palette.accentSelected
-                : palette.accent
-            label.layer.borderWidth = index == selectedIndex ? 2 : 0
-            label.layer.borderColor = UIColor.white.cgColor
+            let selected = index == selectedIndex
+            label.backgroundColor = selected ? palette.accent : .clear
+            label.textColor = selected ? palette.onAccent : palette.keyText
         }
     }
 }

@@ -1,10 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_blue">#0B79AE</color>
-    <color name="brand_blue_dark">#075779</color>
-    <color name="brand_blue_light">#B9E4F7</color>
-    <color name="brand_blue_container">#CDEBFA</color>
-    <color name="brand_blue_on_container">#00344A</color>
+    <!-- "Kente" brand: deep kente green with a gold highlight. -->
+    <color name="brand_green">#0F6B4F</color>
+    <color name="brand_green_dark">#0A4D39</color>
+    <color name="brand_green_light">#A8DCC6</color>
+    <color name="brand_green_container">#CDEBDD</color>
+    <color name="brand_green_on_container">#002116</color>
+    <color name="brand_gold">#C98C12</color>
+    <color name="brand_gold_container">#FFE3A8</color>
+    <color name="brand_gold_on_container">#2A1A00</color>
+    <!-- Warm neutral surfaces that match the keyboard background. -->
+    <color name="sand_surface">#FBF8F2</color>
+    <color name="sand_surface_variant">#EFE9DD</color>
+    <color name="sand_on_surface">#1B1A17</color>
+    <color name="sand_on_surface_variant">#5E574B</color>
+    <color name="sand_outline">#C4BBAA</color>
+    <color name="charcoal_surface">#141512</color>
+    <color name="charcoal_surface_variant">#2A2B26</color>
+    <color name="charcoal_on_surface">#F5F2EA</color>
+    <color name="charcoal_on_surface_variant">#BDB7A9</color>
+    <color name="charcoal_outline">#56574E</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
 </resources>

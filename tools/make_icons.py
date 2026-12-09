@@ -7,12 +7,13 @@ ROOT = Path(__file__).resolve().parent.parent
 ANDROID_RES = ROOT / "android" / "app" / "src" / "main" / "res"
 IOS_ICON = ROOT / "ios" / "GaKeyboard" / "Assets.xcassets" / "AppIcon.appiconset"
 
-GRAY = (74, 74, 74, 255)
-GRAY_EDGE = (96, 96, 96, 255)
-WHITE = (247, 247, 247, 255)
-BLUE = (41, 168, 224, 255)
-BG_TOP = (43, 43, 43, 255)
-BG_BOTTOM = (20, 20, 20, 255)
+# "Kente" palette: ivory key cap on kente green, with gold Ga letters.
+KEY = (255, 253, 248, 255)
+KEY_EDGE = (207, 198, 182, 255)
+INK = (27, 26, 23, 255)
+GOLD = (242, 177, 60, 255)
+BG_TOP = (19, 138, 102, 255)
+BG_BOTTOM = (10, 77, 57, 255)
 
 SEGOE_SEMIBOLD = r"C:\Windows\Fonts\seguisb.ttf"
 SEGOE_BOLD = r"C:\Windows\Fonts\segoeuib.ttf"
@@ -61,8 +62,8 @@ def draw_content(image, size, scale=1.0):
     draw.rounded_rectangle(
         [key_left, key_top, key_right, key_bottom],
         radius=radius,
-        fill=GRAY,
-        outline=GRAY_EDGE,
+        fill=KEY,
+        outline=KEY_EDGE,
         width=max(1, int(s * 0.003)),
     )
 
@@ -75,7 +76,7 @@ def draw_content(image, size, scale=1.0):
         ((s - tw) / 2 - bbox[0], key_top + ((key_bottom - key_top) - th) / 2 - bbox[1]),
         title,
         font=title_font,
-        fill=WHITE,
+        fill=INK,
     )
 
     accent_font = ImageFont.truetype(str(GA_FONT), int(s * 0.085 * scale))
@@ -87,7 +88,7 @@ def draw_content(image, size, scale=1.0):
         ((s - aw) / 2 - bbox[0], s * 0.69 * scale - bbox[1] + (1 - scale) * s * 0.05),
         accent,
         font=accent_font,
-        fill=BLUE,
+        fill=GOLD,
     )
 
 

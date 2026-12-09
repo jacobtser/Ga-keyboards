@@ -90,6 +90,9 @@ class KeyboardView @JvmOverloads constructor(
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val accentHintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shadowRect = RectF()
+    private val hintRect = RectF()
+    private val cardRect = RectF()
 
     private var soundEnabled = true
     private var vibrationEnabled = true
@@ -117,7 +120,10 @@ class KeyboardView @JvmOverloads constructor(
     private val topPadding = dp(6f)
     private val bottomPadding = dp(8f)
     private val keyGap = dp(6f)
-    private val keyCornerRadius = dp(6.5f)
+    private val keyCornerRadius = dp(9f)
+    private val keyShadowOffset = dp(1.25f)
+    private val popupCornerRadius = dp(14f)
+    private val popupPadding = dp(5f)
 
     private val rowHeight: Float
         get() = when {
@@ -317,20 +323,32 @@ class KeyboardView @JvmOverloads constructor(
         val isSpecial = key.action != KeyAction.CHARACTER
         val shiftActive = isShiftActive()
 
+        val isReturn = key.action == KeyAction.RETURN
+        val onAccentFill = isSource || isReturn || (key.action == KeyAction.SHIFT && shiftActive)
+
         val background = when {
             isSource -> palette.accent
+            isReturn -> if (isPressed) palette.accentSelected else palette.accent
             isPressed -> if (isSpecial) palette.specialKeyPressed else palette.keyPressed
             key.action == KeyAction.SHIFT && shiftActive -> palette.accent
             isSpecial -> palette.specialKeyBackground
             else -> palette.keyBackground
         }
 
+        // A hairline shadow under each key gives the board some depth; it is
+        // dropped while pressed so the key reads as pushed in.
+        if (!isPressed) {
+            fillPaint.color = palette.keyShadow
+            shadowRect.set(cell.rect)
+            shadowRect.offset(0f, keyShadowOffset)
+            canvas.drawRoundRect(shadowRect, keyCornerRadius, keyCornerRadius, fillPaint)
+        }
+
         fillPaint.color = background
         canvas.drawRoundRect(cell.rect, keyCornerRadius, keyCornerRadius, fillPaint)
 
-        val white = Color.WHITE
-        val primaryText = if (isSource) white else palette.keyText
-        val secondaryText = if (isSource) white else palette.secondaryText
+        val primaryText = if (onAccentFill) palette.onAccent else palette.keyText
+        val secondaryText = if (onAccentFill) palette.onAccent else palette.secondaryText
 
         when (key.action) {
             KeyAction.CHARACTER -> {
@@ -345,13 +363,21 @@ class KeyboardView @JvmOverloads constructor(
                 )
 
                 if (key.character != null && GaCharacters.isVowel(key.character)) {
-                    accentHintPaint.color = withAlpha(palette.secondaryText, 115)
-                    canvas.drawCircle(
-                        cell.rect.right - dp(6.5f),
-                        cell.rect.top + dp(6.5f),
-                        dp(1.5f),
-                        accentHintPaint
+                    // Gold marker: this vowel has an intonation strip.
+                    accentHintPaint.color = if (isSource) {
+                        withAlpha(palette.onAccent, 150)
+                    } else {
+                        palette.accentHint
+                    }
+                    val barHalf = dp(5f)
+                    val barTop = cell.rect.bottom - dp(6.5f)
+                    hintRect.set(
+                        cell.rect.centerX() - barHalf,
+                        barTop,
+                        cell.rect.centerX() + barHalf,
+                        barTop + dp(2.5f)
                     )
+                    canvas.drawRoundRect(hintRect, dp(1.25f), dp(1.25f), accentHintPaint)
                 }
             }
 
@@ -373,7 +399,7 @@ class KeyboardView @JvmOverloads constructor(
             )
 
             KeyAction.SHIFT -> {
-                iconPaint.color = if (shiftActive) white else palette.keyText
+                iconPaint.color = primaryText
                 if (shiftMode == ShiftMode.LOCKED) {
                     KeyIcons.drawShiftIndicator(
                         canvas, cell.rect.centerX(), cell.rect.centerY(), keyIconSize, iconPaint
@@ -434,14 +460,7 @@ class KeyboardView @JvmOverloads constructor(
             top = height - bubbleHeight - dp(2f)
         }
         val bubble = RectF(left, top, left + bubbleWidth, top + bubbleHeight)
-
-        fillPaint.color = palette.previewBackground
-        canvas.drawRoundRect(bubble, dp(8f), dp(8f), fillPaint)
-
-        iconPaint.color = palette.previewBorder
-        iconPaint.style = Paint.Style.STROKE
-        iconPaint.strokeWidth = dp(1f)
-        canvas.drawRoundRect(bubble, dp(8f), dp(8f), iconPaint)
+        drawCard(canvas, bubble, dp(12f))
 
         drawFittedText(
             canvas = canvas,
@@ -456,29 +475,28 @@ class KeyboardView @JvmOverloads constructor(
 
     private fun drawAccentPopup(canvas: Canvas) {
         val popup = accentPopup ?: return
+        val first = popup.cells.firstOrNull() ?: return
+        val last = popup.cells.last()
+
+        // One raised card holds the whole strip; the selected form is filled
+        // with the accent colour.
+        cardRect.set(
+            first.rect.left - popupPadding,
+            first.rect.top - popupPadding,
+            last.rect.right + popupPadding,
+            last.rect.bottom + popupPadding
+        )
+        drawCard(canvas, cardRect, popupCornerRadius)
 
         popup.cells.forEachIndexed { index, popupCell ->
-            fillPaint.color = if (popup.selected == index) {
-                palette.accentSelected
-            } else {
-                palette.accent
-            }
-            canvas.drawRoundRect(
-                popupCell.rect,
-                keyCornerRadius,
-                keyCornerRadius,
-                fillPaint
-            )
-
-            if (popup.selected == index) {
-                iconPaint.color = Color.WHITE
-                iconPaint.style = Paint.Style.STROKE
-                iconPaint.strokeWidth = dp(2f)
+            val selected = popup.selected == index
+            if (selected) {
+                fillPaint.color = palette.accent
                 canvas.drawRoundRect(
                     popupCell.rect,
                     keyCornerRadius,
                     keyCornerRadius,
-                    iconPaint
+                    fillPaint
                 )
             }
 
@@ -489,9 +507,25 @@ class KeyboardView @JvmOverloads constructor(
                 centerY = popupCell.rect.centerY(),
                 maxWidth = popupCell.rect.width() - dp(8f),
                 maxSize = sp(21f),
-                color = Color.WHITE
+                color = if (selected) palette.onAccent else palette.previewText
             )
         }
+    }
+
+    /** Raised surface used by the key preview and the accent strip. */
+    private fun drawCard(canvas: Canvas, rect: RectF, radius: Float) {
+        fillPaint.color = palette.keyShadow
+        shadowRect.set(rect)
+        shadowRect.offset(0f, dp(2f))
+        canvas.drawRoundRect(shadowRect, radius, radius, fillPaint)
+
+        fillPaint.color = palette.previewBackground
+        canvas.drawRoundRect(rect, radius, radius, fillPaint)
+
+        iconPaint.color = palette.previewBorder
+        iconPaint.style = Paint.Style.STROKE
+        iconPaint.strokeWidth = dp(1f)
+        canvas.drawRoundRect(rect, radius, radius, iconPaint)
     }
 
     private fun drawFittedText(
@@ -547,7 +581,7 @@ class KeyboardView @JvmOverloads constructor(
         if (variants.size <= 1) return
 
         val gap = dp(4f)
-        val maxWidth = width - sidePadding * 2f
+        val maxWidth = width - (sidePadding + popupPadding) * 2f
         var fontSize = sp(21f)
         textPaint.typeface = keyboardTypeface
         textPaint.textSize = fontSize
@@ -574,10 +608,11 @@ class KeyboardView @JvmOverloads constructor(
         val above = cell.rect.top - rowHeight - keyGap
         val below = above < dp(1f)
         var top = if (below) cell.rect.bottom + keyGap else above
-        top = top.coerceIn(dp(1f), height - rowHeight - dp(1f))
+        top = top.coerceIn(popupPadding, max(popupPadding, height - rowHeight - popupPadding))
 
-        val maxLeft = max(sidePadding, width - sidePadding - totalWidth)
-        val left = (cell.rect.centerX() - totalWidth / 2f).coerceIn(sidePadding, maxLeft)
+        val edge = sidePadding + popupPadding
+        val maxLeft = max(edge, width - edge - totalWidth)
+        val left = (cell.rect.centerX() - totalWidth / 2f).coerceIn(edge, maxLeft)
 
         val popupCells = variants.mapIndexed { index, variant ->
             val cellLeft = left + index * (cellWidth + gap)
