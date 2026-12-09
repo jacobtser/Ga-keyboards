@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ga Keyboard</string>
+    <string name="ime_name">Ga Keyboard</string>
+    <string name="subtype_ga">Ga (Ghana)</string>
+
+    <string name="setup_title">Ga Keyboard</string>
+    <string name="setup_subtitle">A complete keyboard for Ga — ɛ, ɔ, ŋ and every vowel intonation.</string>
+
+    <string name="setup_heading">Set up your keyboard</string>
+    <string name="status_enabled">1. Enable Ga Keyboard</string>
+    <string name="status_enabled_ok">✓ Ga Keyboard is enabled</string>
+    <string name="status_selected">2. Choose Ga Keyboard as your input method</string>
+    <string name="status_selected_ok">✓ Ga Keyboard is your current keyboard</string>
+    <string name="status_selected_other">Ga Keyboard is not the current keyboard</string>
+    <string name="action_enable">Enable</string>
+    <string name="action_enabled">Enabled</string>
+    <string name="action_choose">Choose</string>
+    <string name="action_selected">Selected</string>
+    <string name="action_try_keyboard">Try the keyboard</string>
+    <string name="setup_hint">After enabling it, open any text field and use the globe key to switch keyboards.</string>
+
+    <string name="try_heading">Try it</string>
+    <string name="try_hint">Type here to test the keyboard</string>
+    <string name="try_sample">Tap a vowel for its plain form, or press and hold to open its intonation strip.</string>
+
+    <string name="settings_heading">Appearance &amp; feedback</string>
+    <string name="theme_label">Keyboard theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="sound_label">Key click sound</string>
+    <string name="vibration_label">Vibration</string>
+
+    <string name="voice_heading">Voice input</string>
+    <string name="voice_explainer">Tap the microphone key on the keyboard to dictate. Voice input uses your device\'s speech service, so Ga recognition depends on the languages installed on your phone.</string>
+    <string name="voice_granted">✓ Microphone access granted</string>
+    <string name="voice_not_granted">Microphone access not granted</string>
+    <string name="action_grant_mic">Grant microphone access</string>
+
+    <string name="supported_heading">All supported vowel forms</string>
+    <string name="supported_characters">i  í  ì  ĩ  ĩ́  ĩ̀\ne  é  è  ẽ  ẽ́  ẽ̀\nɛ  ɛ́  ɛ̀  ɛ̃  ɛ̃́  ɛ̃̀\na  á  à  ã  ã́  ã̀\nɔ  ɔ́  ɔ̀  ɔ̃  ɔ̃́  ɔ̃̀\no  ó  ò  õ  ṍ  õ̀\nu  ú  ù  ũ  ṹ  ũ̀</string>
+
+    <string name="privacy_note">Privacy first: this keyboard has no internet permission and never collects what you type. Voice input is handled by your device\'s speech recogniser.</string>
+
+    <string name="voice_title">Voice input</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_processing">Processing…</string>
+    <string name="voice_starting">Starting microphone…</string>
+    <string name="voice_permission_rationale">Microphone access is required for voice input.</string>
+    <string name="voice_permission_denied">Microphone access was denied. You can enable it in system settings.</string>
+    <string name="voice_retry">Try again</string>
+    <string name="voice_cancel">Cancel</string>
+    <string name="voice_open_settings">Open settings</string>
+    <string name="voice_unavailable">Speech recognition is not available on this device.</string>
+    <string name="voice_no_match">I didn\'t catch that. Try again.</string>
+    <string name="voice_network_error">Speech recognition needs a network connection right now.</string>
+    <string name="voice_generic_error">Voice input stopped unexpectedly. Try again.</string>
+    <string name="voice_no_target">Open a text field before using voice input.</string>
+
+    <string name="cd_shift">Shift</string>
+    <string name="cd_shift_on">Shift on</string>
+    <string name="cd_caps_lock">Caps lock on</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_globe">Next keyboard</string>
+    <string name="cd_mic">Voice input</string>
+    <string name="cd_space">Space</string>
+    <string name="cd_return">Return</string>
+    <string name="cd_numbers">Numbers and symbols</string>
+    <string name="cd_letters">Letters</string>
+    <string name="cd_more_symbols">More symbols</string>
+    <string name="cd_accent_hint">Press and hold for accent choices</string>
+</resources>

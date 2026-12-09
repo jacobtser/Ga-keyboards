@@ -1,0 +1,247 @@
+{
+  "name": "Ga Keyboard",
+  "version": 1,
+  "language": {
+    "name": "Ga",
+    "iso639_3": "gaa",
+    "region": "GH",
+    "dir": "ltr"
+  },
+  "letters": [
+    {
+      "keys": [
+        { "action": "character", "character": "ɛ" },
+        { "action": "character", "character": "w" },
+        { "action": "character", "character": "e" },
+        { "action": "character", "character": "r" },
+        { "action": "character", "character": "t" },
+        { "action": "character", "character": "y" },
+        { "action": "character", "character": "u" },
+        { "action": "character", "character": "i" },
+        { "action": "character", "character": "o" },
+        { "action": "character", "character": "p" }
+      ],
+      "inset": 0
+    },
+    {
+      "keys": [
+        { "action": "character", "character": "a" },
+        { "action": "character", "character": "s" },
+        { "action": "character", "character": "d" },
+        { "action": "character", "character": "f" },
+        { "action": "character", "character": "g" },
+        { "action": "character", "character": "h" },
+        { "action": "character", "character": "j" },
+        { "action": "character", "character": "k" },
+        { "action": "character", "character": "l" }
+      ],
+      "inset": 0.5
+    },
+    {
+      "keys": [
+        { "action": "shift", "icon": "shift" },
+        { "action": "character", "character": "z" },
+        { "action": "character", "character": "ŋ" },
+        { "action": "character", "character": "c" },
+        { "action": "character", "character": "ɔ" },
+        { "action": "character", "character": "b" },
+        { "action": "character", "character": "n" },
+        { "action": "character", "character": "m" },
+        { "action": "delete", "icon": "delete" }
+      ],
+      "inset": 0.5
+    },
+    {
+      "keys": [
+        { "action": "toSymbols", "label": "123", "weight": 1.3 },
+        { "action": "globe", "icon": "globe" },
+        { "action": "mic", "icon": "mic" },
+        { "action": "space", "label": "space", "weight": 4.7 },
+        { "action": "return", "label": "return", "weight": 2 }
+      ],
+      "inset": 0
+    }
+  ],
+  "symbols": [
+    {
+      "keys": [
+        { "action": "character", "character": "1" },
+        { "action": "character", "character": "2" },
+        { "action": "character", "character": "3" },
+        { "action": "character", "character": "4" },
+        { "action": "character", "character": "5" },
+        { "action": "character", "character": "6" },
+        { "action": "character", "character": "7" },
+        { "action": "character", "character": "8" },
+        { "action": "character", "character": "9" },
+        { "action": "character", "character": "0" }
+      ],
+      "inset": 0
+    },
+    {
+      "keys": [
+        { "action": "character", "character": "-" },
+        { "action": "character", "character": "/" },
+        { "action": "character", "character": ":" },
+        { "action": "character", "character": ";" },
+        { "action": "character", "character": "(" },
+        { "action": "character", "character": ")" },
+        { "action": "character", "character": "₵" },
+        { "action": "character", "character": "&" },
+        { "action": "character", "character": "@" },
+        { "action": "character", "character": "\"" }
+      ],
+      "inset": 0
+    },
+    {
+      "keys": [
+        { "action": "toMoreSymbols", "label": "#+=", "weight": 1.5 },
+        { "action": "character", "character": "." },
+        { "action": "character", "character": "," },
+        { "action": "character", "character": "?" },
+        { "action": "character", "character": "!" },
+        { "action": "character", "character": "'" },
+        { "action": "character", "character": "\"" },
+        { "action": "character", "character": "~" },
+        { "action": "delete", "icon": "delete", "weight": 1.5 }
+      ],
+      "inset": 0
+    },
+    {
+      "keys": [
+        { "action": "toLetters", "label": "ABC", "weight": 1.3 },
+        { "action": "globe", "icon": "globe" },
+        { "action": "mic", "icon": "mic" },
+        { "action": "space", "label": "space", "weight": 4.7 },
+        { "action": "return", "label": "return", "weight": 2 }
+      ],
+      "inset": 0
+    }
+  ],
+  "moreSymbols": [
+    {
+      "keys": [
+        { "action": "character", "character": "[" },
+        { "action": "character", "character": "]" },
+        { "action": "character", "character": "{" },
+        { "action": "character", "character": "}" },
+        { "action": "character", "character": "#" },
+        { "action": "character", "character": "%" },
+        { "action": "character", "character": "^" },
+        { "action": "character", "character": "*" },
+        { "action": "character", "character": "+" },
+        { "action": "character", "character": "=" }
+      ],
+      "inset": 0
+    },
+    {
+      "keys": [
+        { "action": "character", "character": "_" },
+        { "action": "character", "character": "\\" },
+        { "action": "character", "character": "|" },
+        { "action": "character", "character": "~" },
+        { "action": "character", "character": "<" },
+        { "action": "character", "character": ">" },
+        { "action": "character", "character": "€" },
+        { "action": "character", "character": "£" },
+        { "action": "character", "character": "¥" },
+        { "action": "character", "character": "•" }
+      ],
+      "inset": 0
+    },
+    {
+      "keys": [
+        { "action": "toSymbols", "label": "123", "weight": 1.5 },
+        { "action": "character", "character": "“" },
+        { "action": "character", "character": "”" },
+        { "action": "character", "character": "‘" },
+        { "action": "character", "character": "’" },
+        { "action": "character", "character": "…" },
+        { "action": "character", "character": "—" },
+        { "action": "character", "character": "·" },
+        { "action": "delete", "icon": "delete", "weight": 1.5 }
+      ],
+      "inset": 0
+    },
+    {
+      "keys": [
+        { "action": "toLetters", "label": "ABC", "weight": 1.3 },
+        { "action": "globe", "icon": "globe" },
+        { "action": "mic", "icon": "mic" },
+        { "action": "space", "label": "space", "weight": 4.7 },
+        { "action": "return", "label": "return", "weight": 2 }
+      ],
+      "inset": 0
+    }
+  ],
+  "vowels": [
+    {
+      "base": "i",
+      "forms": ["i", "í", "ì", "ĩ", "ĩ́", "ĩ̀"]
+    },
+    {
+      "base": "e",
+      "forms": ["e", "é", "è", "ẽ", "ẽ́", "ẽ̀"]
+    },
+    {
+      "base": "ɛ",
+      "forms": ["ɛ", "ɛ́", "ɛ̀", "ɛ̃", "ɛ̃́", "ɛ̃̀"]
+    },
+    {
+      "base": "a",
+      "forms": ["a", "á", "à", "ã", "ã́", "ã̀"]
+    },
+    {
+      "base": "ɔ",
+      "forms": ["ɔ", "ɔ́", "ɔ̀", "ɔ̃", "ɔ̃́", "ɔ̃̀"]
+    },
+    {
+      "base": "o",
+      "forms": ["o", "ó", "ò", "õ", "ṍ", "õ̀"]
+    },
+    {
+      "base": "u",
+      "forms": ["u", "ú", "ù", "ũ", "ṹ", "ũ̀"]
+    }
+  ],
+  "uppercase": {
+    "a": "A",
+    "b": "B",
+    "c": "C",
+    "d": "D",
+    "e": "E",
+    "f": "F",
+    "g": "G",
+    "h": "H",
+    "i": "I",
+    "j": "J",
+    "k": "K",
+    "l": "L",
+    "m": "M",
+    "n": "N",
+    "o": "O",
+    "p": "P",
+    "r": "R",
+    "s": "S",
+    "t": "T",
+    "u": "U",
+    "w": "W",
+    "y": "Y",
+    "z": "Z",
+    "ɛ": "Ɛ",
+    "ɔ": "Ɔ",
+    "ŋ": "Ŋ"
+  },
+  "interaction": {
+    "tapVowel": "plain vowel",
+    "longPressVowel": "accent strip with all six forms; slide to choose; release on the key for the plain form",
+    "tapShift": "one-shot uppercase",
+    "doubleTapShift": "caps lock",
+    "longPressShift": "caps lock",
+    "doubleTapSpace": "period followed by a space",
+    "longPressDelete": "repeat delete, grapheme-aware",
+    "globe": "next keyboard or system keyboard picker",
+    "micAndroid": "system speech recognizer dialog; result is typed into the focused field",
+    "micIOS": "explains that iOS keyboard extensions cannot open the microphone"
+  }
+}
