@@ -60,3 +60,16 @@ jobs:
           xcodebuild -project GaKeyboard.xcodeproj -scheme GaKeyboard
           -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
           -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Build unsigned device IPA (for sideloading)
+        run: |
+          xcodebuild -project GaKeyboard.xcodeproj -scheme GaKeyboard             -sdk iphoneos -destination 'generic/platform=iOS'             -configuration Release -derivedDataPath build             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          APP=build/Build/Products/Release-iphoneos/GaKeyboard.app
+          test -d "$APP/PlugIns/GaKeyboardExtension.appex"
+          mkdir -p ipa/Payload
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry ../GaKeyboard-unsigned.ipa Payload)
+          ls -l GaKeyboard-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ga-keyboard-unsigned-ipa
+          path: ios/GaKeyboard-unsigned.ipa
