@@ -66,13 +66,21 @@ system font containing ɛ, ɔ, ŋ, or the combining tilde and tone marks.
 - **Return key:** custom keyboards can insert a newline but cannot invoke an
   arbitrary app action. The key label follows `returnKeyType`; the host app
   decides whether the newline submits, inserts a line, or does nothing.
-- **Build status:** these sources were written in a Windows workspace without
-  Xcode or a Swift toolchain, so they have not been compiled here. Generate the
-  project and build on macOS; any compiler diagnostics will appear in Xcode.
+- **Build status:** CI (`.github/workflows/ci.yml`) runs `swift test` for the
+  character table and layout, and builds the app and keyboard extension for
+  the iOS Simulator on every push. It has not yet been run on a physical
+  device.
+- **Key preview on the top row:** a keyboard extension cannot draw above its
+  own frame, so the top-row preview grows over the key instead of floating
+  above it.
 
 ## Customizing
 
 - Layout and key weights: `GaKeyboardExtension/KeyboardLayout.swift`
 - Colors and palettes: `GaKeyboardExtension/KeyboardTheme.swift`
+- Key look and markers: `GaKeyboardExtension/KeyButton.swift`
+- Long-press strip, key preview and kente band: `AccentPopupView.swift`,
+  `KeyPreviewView.swift`, `KenteStripeView.swift`
+- Digraphs, Latin fallbacks and the alphabet: `Shared/GaCharacters.swift`
 - Vowel forms and uppercase mapping: `Shared/GaCharacters.swift`
 - Bundle IDs, deployment target and signing settings: `project.yml`

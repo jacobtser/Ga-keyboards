@@ -32,9 +32,8 @@ enum KeyboardPage {
     case moreSymbols
 }
 
-/// The layout follows the supplied Ga mock-up: the Ga alphabet is mapped onto
-/// a familiar QWERTY footprint, with ɛ, ŋ and ɔ taking the unused q, x and v
-/// positions.
+/// The Ga alphabet on a familiar QWERTY footprint. c, q and x are not Ga
+/// letters, so ɛ, ŋ and ɔ take the q, x and c keys; v keeps its own key.
 enum KeyboardLayouts {
 
     /// - Parameter showsGlobe: false when iOS already shows its own keyboard
@@ -79,8 +78,8 @@ enum KeyboardLayouts {
                 KeyDefinition(action: .shift, symbolName: "shift.fill"),
                 character("z"),
                 character("ŋ"),
-                character("c"),
                 character("ɔ"),
+                character("v"),
                 character("b"),
                 character("n"),
                 character("m"),

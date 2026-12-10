@@ -41,9 +41,8 @@ enum class KeyboardPage {
 }
 
 /**
- * The layout follows the supplied Ga mock-up: the Ga alphabet is mapped onto
- * a familiar QWERTY footprint, with ɛ, ŋ and ɔ taking the unused q, x and v
- * positions.
+ * The Ga alphabet on a familiar QWERTY footprint. c, q and x are not Ga
+ * letters, so ɛ, ŋ and ɔ take the q, x and c keys; v keeps its own key.
  */
 object KeyboardLayouts {
 
@@ -76,8 +75,8 @@ object KeyboardLayouts {
                 Key(KeyAction.SHIFT, icon = KeyIcon.SHIFT),
                 character("z"),
                 character("ŋ"),
-                character("c"),
                 character("ɔ"),
+                character("v"),
                 character("b"),
                 character("n"),
                 character("m"),

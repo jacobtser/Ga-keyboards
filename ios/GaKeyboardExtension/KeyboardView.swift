@@ -9,9 +9,10 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewDidMic(_ keyboardView: KeyboardView)
 }
 
-/// A custom-drawn-style keyboard built from real UIButtons, so every key is
-/// exposed to VoiceOver and Switch Control. Vowels add a long-press strip with
-/// all six written forms and matching accessibility custom actions.
+/// The Ga keyboard, built from real UIButtons so every key is exposed to
+/// VoiceOver and Switch Control. Vowels have a long-press strip with all six
+/// written forms; g, k, n, ŋ, s, t, h and j offer the Ga digraphs; ɛ, ŋ and ɔ
+/// also offer q, x and c. Every strip has matching accessibility actions.
 final class KeyboardView: UIView {
 
     weak var delegate: KeyboardViewDelegate?
@@ -46,6 +47,8 @@ final class KeyboardView: UIView {
     private var returnLabel = "return"
 
     private var activePopup: AccentPopupView?
+    /// Where the long press began; small wobbles around it keep the plain form.
+    private var stripTouchStart: CGPoint = .zero
     private var suppressedButtons = Set<ObjectIdentifier>()
     private var accessibilityVariantsByName: [String: String] = [:]
 
@@ -57,12 +60,15 @@ final class KeyboardView: UIView {
 
     private let impactGenerator = UIImpactFeedbackGenerator(style: .light)
     private let longPressGenerator = UIImpactFeedbackGenerator(style: .medium)
+    private let selectionGenerator = UISelectionFeedbackGenerator()
+
+    private let kenteStripe = KenteStripeView()
+    private lazy var keyPreview = KeyPreviewView(palette: palette)
 
     private let sidePadding: CGFloat = 5
-    private let topPadding: CGFloat = 6
+    private let topPadding: CGFloat = KenteStripeView.height + 7
     private let bottomPadding: CGFloat = 8
     private let keyGap: CGFloat = 6
-    private let keyCornerRadius: CGFloat = 9
     private let popupPadding: CGFloat = 5
 
     private var rowHeight: CGFloat {
@@ -90,6 +96,9 @@ final class KeyboardView: UIView {
     private func commonInit() {
         isMultipleTouchEnabled = false
         isOpaque = true
+        addSubview(kenteStripe)
+        keyPreview.hide()
+        addSubview(keyPreview)
         applyPalette()
         rebuildKeys()
     }
@@ -110,6 +119,7 @@ final class KeyboardView: UIView {
         super.layoutSubviews()
         guard bounds.width > 0 else { return }
 
+        kenteStripe.frame = CGRect(x: 0, y: 0, width: bounds.width, height: KenteStripeView.height)
         let contentWidth = max(1, bounds.width - sidePadding * 2)
         var y = topPadding
         var buttonIndex = 0
@@ -271,14 +281,15 @@ final class KeyboardView: UIView {
         buttons.forEach { $0.removeFromSuperview() }
         buttons.removeAll()
 
-        for (rowIndex, row) in rows.enumerated() {
-            for (keyIndex, key) in row.keys.enumerated() {
-                let button = KeyButton(
-                    keyID: rowIndex * 100 + keyIndex,
-                    definition: key,
-                    palette: palette
-                )
+        for row in rows {
+            for key in row.keys {
+                let button = KeyButton(definition: key, palette: palette)
                 button.addTarget(self, action: #selector(keyTouchDown(_:)), for: .touchDown)
+                button.addTarget(
+                    self,
+                    action: #selector(hideKeyPreview),
+                    for: [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit]
+                )
                 if key.action == .globe, let controller = inputModeController {
                     button.addTarget(
                         controller,
@@ -311,7 +322,7 @@ final class KeyboardView: UIView {
                    GaCharacters.hasPopup(character) {
                     let longPress = UILongPressGestureRecognizer(
                         target: self,
-                        action: #selector(handleVowelLongPress(_:))
+                        action: #selector(handleStripLongPress(_:))
                     )
                     longPress.minimumPressDuration = 0.28
                     longPress.cancelsTouchesInView = false
@@ -324,6 +335,7 @@ final class KeyboardView: UIView {
         }
 
         updateShiftUI()
+        bringSubviewToFront(keyPreview)
         if let notice = noticeLabel {
             bringSubviewToFront(notice)
         }
@@ -336,6 +348,8 @@ final class KeyboardView: UIView {
             traitCollection: traitCollection
         )
         backgroundColor = palette.background
+        kenteStripe.apply(palette: palette)
+        keyPreview.apply(palette: palette)
         buttons.forEach { $0.apply(palette: palette) }
         activePopup?.apply(palette: palette)
         noticeLabel?.backgroundColor = palette.noticeBackground
@@ -403,7 +417,11 @@ final class KeyboardView: UIView {
 
             if let character = button.definition.character,
                GaCharacters.hasPopup(character) {
-                let variants = GaCharacters.popupVariants(for: character, uppercase: active)
+                let variants = GaCharacters.popupVariants(
+                    for: character,
+                    uppercase: active,
+                    allCaps: shiftState == .locked
+                )
                 variants.dropFirst().forEach {
                     accessibilityVariantsByName["Type \($0)"] = $0
                 }
@@ -425,6 +443,17 @@ final class KeyboardView: UIView {
         if sender.definition.action == .delete {
             beginDeleteRepeat()
         }
+        if sender.definition.action == .character,
+           activePopup == nil,
+           !UIAccessibility.isVoiceOverRunning,
+           let title = sender.title(for: .normal) {
+            keyPreview.show(title, over: sender.frame, in: bounds)
+            bringSubviewToFront(keyPreview)
+        }
+    }
+
+    @objc private func hideKeyPreview() {
+        keyPreview.hide()
     }
 
     @objc private func keyTapped(_ sender: KeyButton) {
@@ -519,38 +548,44 @@ final class KeyboardView: UIView {
 
     // MARK: - Accent popup
 
-    @objc private func handleVowelLongPress(_ recognizer: UILongPressGestureRecognizer) {
+    @objc private func handleStripLongPress(_ recognizer: UILongPressGestureRecognizer) {
         guard let button = recognizer.view as? KeyButton else { return }
 
         switch recognizer.state {
         case .began:
             guard activePopup == nil,
                   let popup = makeAccentPopup(for: button) else { return }
+            keyPreview.hide()
             suppressedButtons.insert(ObjectIdentifier(button))
             addSubview(popup)
             activePopup = popup
+            popup.animateIn()
+            popup.selectedIndex = 0
+            stripTouchStart = recognizer.location(in: self)
+            selectionGenerator.prepare()
             playLongPressFeedback()
+            let kind = GaCharacters.hasIntonations(button.definition.character ?? "")
+                ? "Intonation choices" : "More letters"
             UIAccessibility.post(
                 notification: .announcement,
-                argument: "Intonation choices for \(button.definition.character ?? "")"
+                argument: "\(kind) for \(button.definition.character ?? "")"
             )
 
         case .changed:
             guard let popup = activePopup else { return }
-            let point = convert(recognizer.location(in: self), to: popup)
-            popup.selectedIndex = popup.index(at: point) ?? -1
+            let previous = popup.selectedIndex
+            updateStripSelection(popup, at: recognizer.location(in: self), source: button)
+            if popup.selectedIndex != previous, popup.selectedIndex >= 0, hapticsEnabled {
+                selectionGenerator.selectionChanged()
+                selectionGenerator.prepare()
+            }
 
         case .ended:
             guard let popup = activePopup else { return }
-            let pointInSelf = recognizer.location(in: self)
-            let pointInPopup = convert(pointInSelf, to: popup)
-
-            if let index = popup.index(at: pointInPopup) {
-                input(popup.variants[index])
-            } else if button.frame.contains(pointInSelf) {
-                input(popup.variants[0])
+            updateStripSelection(popup, at: recognizer.location(in: self), source: button)
+            if popup.variants.indices.contains(popup.selectedIndex) {
+                input(popup.variants[popup.selectedIndex])
             }
-
             dismissPopup()
             suppressTap(for: button)
 
@@ -561,6 +596,22 @@ final class KeyboardView: UIView {
         default:
             break
         }
+    }
+
+    /// Sliding left or right picks the nearest form, whether the finger is on
+    /// the strip or still on the key. Dragging well away from both cancels.
+    private func updateStripSelection(_ popup: AccentPopupView, at point: CGPoint, source: KeyButton) {
+        let band = popup.frame.union(source.frame).insetBy(dx: -rowHeight, dy: -rowHeight * 0.6)
+        guard band.contains(point) else {
+            popup.selectedIndex = -1
+            return
+        }
+        let wobble: CGFloat = 8
+        if abs(point.x - stripTouchStart.x) < wobble, abs(point.y - stripTouchStart.y) < wobble * 2 {
+            popup.selectedIndex = 0
+            return
+        }
+        popup.selectedIndex = popup.nearestIndex(toX: convert(point, to: popup).x) ?? -1
     }
 
     @objc private func handleShiftLongPress(_ recognizer: UILongPressGestureRecognizer) {
@@ -594,7 +645,11 @@ final class KeyboardView: UIView {
         guard let base = button.definition.character,
               GaCharacters.hasPopup(base) else { return nil }
 
-        let variants = GaCharacters.popupVariants(for: base, uppercase: shiftState != .off)
+        let variants = GaCharacters.popupVariants(
+            for: base,
+            uppercase: shiftState != .off,
+            allCaps: shiftState == .locked
+        )
         guard variants.count > 1 else { return nil }
 
         var fontSize: CGFloat = 21
@@ -636,7 +691,8 @@ final class KeyboardView: UIView {
         let edge = sidePadding + popupPadding
         let maximumLeft = max(edge, bounds.width - edge - totalWidth)
         let left = min(
-            max(source.midX - totalWidth / 2, edge),
+            // The first (plain) form sits right above the key when it fits.
+            max(source.midX - cellWidth / 2, edge),
             maximumLeft
         )
 
@@ -660,6 +716,7 @@ final class KeyboardView: UIView {
     private func dismissPopup() {
         activePopup?.removeFromSuperview()
         activePopup = nil
+        keyPreview.hide()
     }
 
     // MARK: - Accessibility actions
@@ -668,298 +725,5 @@ final class KeyboardView: UIView {
         guard let text = accessibilityVariantsByName[action.name] else { return false }
         input(text)
         return true
-    }
-}
-
-// MARK: - Key button
-
-private final class KeyButton: UIButton {
-
-    let keyID: Int
-    let definition: KeyDefinition
-    /// How far the touch target extends beyond the visible key.
-    var hitOutsets: UIEdgeInsets = .zero
-
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.inset(by: UIEdgeInsets(
-            top: -hitOutsets.top, left: -hitOutsets.left,
-            bottom: -hitOutsets.bottom, right: -hitOutsets.right
-        )).contains(point)
-    }
-
-    private var palette: KeyboardPalette
-    private var shiftActive = false
-    private let accentDot = UIView()
-
-    init(keyID: Int, definition: KeyDefinition, palette: KeyboardPalette) {
-        self.keyID = keyID
-        self.definition = definition
-        self.palette = palette
-        super.init(frame: .zero)
-
-        layer.cornerRadius = 9
-        layer.shadowOffset = CGSize(width: 0, height: 1.25)
-        layer.shadowRadius = 0
-        layer.shadowOpacity = 1
-        titleLabel?.adjustsFontSizeToFitWidth = true
-        titleLabel?.minimumScaleFactor = 0.55
-        imageView?.contentMode = .scaleAspectFit
-        accessibilityTraits.insert(.keyboardKey)
-        isAccessibilityElement = true
-
-        if let symbolName = definition.symbolName {
-            let configuration = UIImage.SymbolConfiguration(pointSize: 19, weight: .regular)
-            setImage(
-                UIImage(systemName: symbolName, withConfiguration: configuration),
-                for: .normal
-            )
-            setTitle(nil, for: .normal)
-        } else if definition.action == .character, let character = definition.character {
-            setTitle(character, for: .normal)
-            titleLabel?.font = GaFont.uiFont(ofSize: 23)
-        } else {
-            setTitle(definition.label, for: .normal)
-            titleLabel?.font = UIFont.systemFont(
-                ofSize: definition.action == .returnKey ? 14 : 13,
-                weight: .regular
-            )
-        }
-
-        if let character = definition.character, GaCharacters.hasPopup(character) {
-            accentDot.isUserInteractionEnabled = false
-            accentDot.backgroundColor = palette.accentHint
-            accentDot.layer.cornerRadius = 1.25
-            addSubview(accentDot)
-            accessibilityHint = "Press and hold for intonation choices"
-        }
-
-        apply(palette: palette)
-        updateAccessibilityLabel(locked: false)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override var isHighlighted: Bool {
-        didSet { apply(palette: palette) }
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        layer.shadowPath = UIBezierPath(
-            roundedRect: bounds,
-            cornerRadius: layer.cornerRadius
-        ).cgPath
-        if accentDot.superview != nil {
-            // Gold marker: this vowel has an intonation strip.
-            accentDot.frame = CGRect(
-                x: bounds.midX - 5,
-                y: bounds.height - 6.5,
-                width: 10,
-                height: 2.5
-            )
-        }
-    }
-
-    func apply(palette: KeyboardPalette) {
-        self.palette = palette
-
-        let isSpecial = definition.action != .character
-        let isActiveShift = definition.action == .shift && shiftActive
-        let isReturn = definition.action == .returnKey
-
-        if isReturn {
-            backgroundColor = isHighlighted ? palette.accentSelected : palette.accent
-        } else if isActiveShift {
-            backgroundColor = palette.accent
-        } else if isHighlighted {
-            backgroundColor = isSpecial ? palette.specialKeyPressed : palette.keyPressed
-        } else {
-            backgroundColor = isSpecial ? palette.specialKeyBackground : palette.keyBackground
-        }
-
-        // Hairline shadow for depth; dropped while pressed so the key reads
-        // as pushed in.
-        layer.shadowColor = palette.keyShadow.cgColor
-        layer.shadowOpacity = isHighlighted ? 0 : 1
-
-        let textColor: UIColor
-        if isActiveShift || isReturn {
-            textColor = palette.onAccent
-        } else {
-            switch definition.action {
-            case .space, .toSymbols, .toMoreSymbols, .toLetters:
-                textColor = palette.secondaryText
-            default:
-                textColor = palette.keyText
-            }
-        }
-
-        setTitleColor(textColor, for: .normal)
-        setTitleColor(textColor, for: .highlighted)
-        tintColor = textColor
-        accentDot.backgroundColor = palette.accentHint
-    }
-
-    func updateShift(active: Bool, locked: Bool, returnLabel: String) {
-        shiftActive = active
-
-        if definition.action == .character, let character = definition.character {
-            setTitle(active ? GaCharacters.uppercase(character) : character, for: .normal)
-        } else if definition.action == .shift {
-            let symbol = locked ? "capslock.fill" : "shift.fill"
-            let configuration = UIImage.SymbolConfiguration(pointSize: 19, weight: .regular)
-            setImage(
-                UIImage(systemName: symbol, withConfiguration: configuration),
-                for: .normal
-            )
-        } else if definition.action == .returnKey {
-            setTitle(returnLabel, for: .normal)
-        }
-
-        updateAccessibilityLabel(locked: locked)
-        apply(palette: palette)
-    }
-
-    func setVariantActions(
-        _ variants: [String],
-        target: Any,
-        selector: Selector
-    ) {
-        guard variants.count > 1 else {
-            accessibilityCustomActions = nil
-            return
-        }
-        accessibilityCustomActions = variants.dropFirst().map {
-            UIAccessibilityCustomAction(
-                name: "Type \($0)",
-                target: target,
-                selector: selector
-            )
-        }
-    }
-
-    private func updateAccessibilityLabel(locked: Bool) {
-        switch definition.action {
-        case .character:
-            accessibilityLabel = title(for: .normal)
-        case .shift:
-            if locked {
-                accessibilityLabel = "Caps lock on"
-            } else if shiftActive {
-                accessibilityLabel = "Shift on"
-            } else {
-                accessibilityLabel = "Shift"
-            }
-        case .delete:
-            accessibilityLabel = "Delete"
-        case .space:
-            accessibilityLabel = "Space"
-        case .returnKey:
-            let label = title(for: .normal) ?? "return"
-            accessibilityLabel = label == "return" ? "Return" : "Return (\(label))"
-        case .globe:
-            accessibilityLabel = "Next keyboard"
-        case .mic:
-            accessibilityLabel = "Voice input"
-        case .toSymbols:
-            accessibilityLabel = "Numbers and symbols"
-        case .toMoreSymbols:
-            accessibilityLabel = "More symbols"
-        case .toLetters:
-            accessibilityLabel = "Letters"
-        }
-    }
-}
-
-// MARK: - Accent strip
-
-private final class AccentPopupView: UIView {
-
-    let variants: [String]
-
-    var selectedIndex: Int = -1 {
-        didSet { updateSelection() }
-    }
-
-    private let labels: [UILabel]
-    private let cellWidth: CGFloat
-    private let gap: CGFloat
-    private var palette: KeyboardPalette
-
-    /// One raised card holds every form; the selected one is filled with the
-    /// accent colour.
-    init(
-        frame: CGRect,
-        variants: [String],
-        cellWidth: CGFloat,
-        cellHeight: CGFloat,
-        gap: CGFloat,
-        padding: CGFloat,
-        font: UIFont,
-        palette: KeyboardPalette
-    ) {
-        self.variants = variants
-        self.cellWidth = cellWidth
-        self.gap = gap
-        self.palette = palette
-
-        var madeLabels: [UILabel] = []
-        for (index, variant) in variants.enumerated() {
-            let label = UILabel(
-                frame: CGRect(
-                    x: padding + CGFloat(index) * (cellWidth + gap),
-                    y: padding,
-                    width: cellWidth,
-                    height: cellHeight
-                )
-            )
-            label.text = variant
-            label.font = font
-            label.textAlignment = .center
-            label.layer.cornerRadius = 9
-            label.layer.masksToBounds = true
-            label.isAccessibilityElement = false
-            madeLabels.append(label)
-        }
-        self.labels = madeLabels
-
-        super.init(frame: frame)
-        layer.cornerRadius = 14
-        layer.borderWidth = 1
-        layer.shadowOffset = CGSize(width: 0, height: 2)
-        layer.shadowRadius = 0
-        layer.shadowOpacity = 1
-        layer.shadowPath = UIBezierPath(
-            roundedRect: bounds,
-            cornerRadius: 14
-        ).cgPath
-        labels.forEach { addSubview($0) }
-        updateSelection()
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func index(at point: CGPoint) -> Int? {
-        labels.firstIndex { $0.frame.contains(point) }
-    }
-
-    func apply(palette: KeyboardPalette) {
-        self.palette = palette
-        updateSelection()
-    }
-
-    private func updateSelection() {
-        backgroundColor = palette.popupBackground
-        layer.borderColor = palette.popupBorder.cgColor
-        layer.shadowColor = palette.keyShadow.cgColor
-        for (index, label) in labels.enumerated() {
-            let selected = index == selectedIndex
-            label.backgroundColor = selected ? palette.accent : .clear
-            label.textColor = selected ? palette.onAccent : palette.keyText
-        }
     }
 }

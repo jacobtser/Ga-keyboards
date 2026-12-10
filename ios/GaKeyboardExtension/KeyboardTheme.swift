@@ -2,7 +2,8 @@ import UIKit
 
 /// Colours for the "Kente" visual design: warm sand / charcoal surfaces, deep
 /// kente green (light) or kente gold (dark) as the accent, and a gold marker
-/// on every vowel that has an intonation strip. Values match the Android
+/// under every vowel that has an intonation strip, and a woven kente band
+/// along the top edge. Values match the Android
 /// `KeyboardThemes` so both keyboards look the same.
 struct KeyboardPalette {
     let isDark: Bool
@@ -20,6 +21,7 @@ struct KeyboardPalette {
     let secondaryText: UIColor
     let popupBackground: UIColor
     let popupBorder: UIColor
+    let popupShadow: UIColor
     let noticeBackground: UIColor
 }
 
@@ -45,6 +47,7 @@ enum KeyboardThemes {
         secondaryText: rgb(189, 183, 169),
         popupBackground: rgb(58, 59, 53),
         popupBorder: rgb(86, 87, 78),
+        popupShadow: rgb(0, 0, 0, 0.55),
         noticeBackground: rgb(58, 59, 53, 0.97)
     )
 
@@ -64,6 +67,7 @@ enum KeyboardThemes {
         secondaryText: rgb(94, 87, 75),
         popupBackground: rgb(255, 253, 248),
         popupBorder: rgb(196, 187, 170),
+        popupShadow: rgb(80, 66, 40, 0.28),
         noticeBackground: rgb(27, 26, 23, 0.94)
     )
 

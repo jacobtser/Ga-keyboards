@@ -364,8 +364,25 @@ class KeyboardView @JvmOverloads constructor(
                     color = primaryText
                 )
 
-                if (key.character != null && GaCharacters.hasPopup(key.character)) {
-                    // Gold marker: this key has a long-press strip.
+                if (key.character != null && GaCharacters.hasPopup(key.character) &&
+                    !GaCharacters.isVowel(key.character)
+                ) {
+                    // Small dot: hold for Ga digraphs or a Latin fallback.
+                    accentHintPaint.color = if (isSource) {
+                        withAlpha(palette.onAccent, 150)
+                    } else {
+                        withAlpha(palette.secondaryText, 120)
+                    }
+                    canvas.drawCircle(
+                        cell.rect.right - dp(6.5f),
+                        cell.rect.top + dp(6.5f),
+                        dp(1.75f),
+                        accentHintPaint
+                    )
+                }
+
+                if (key.character != null && GaCharacters.isVowel(key.character)) {
+                    // Gold marker: this vowel has an intonation strip.
                     accentHintPaint.color = if (isSource) {
                         withAlpha(palette.onAccent, 150)
                     } else {
@@ -562,6 +579,10 @@ class KeyboardView @JvmOverloads constructor(
         return if (isShiftActive()) GaCharacters.uppercase(character) else character
     }
 
+    private fun isCapsLocked(): Boolean {
+        return page == KeyboardPage.LETTERS && shiftMode == ShiftMode.LOCKED
+    }
+
     private fun isShiftActive(): Boolean {
         return page == KeyboardPage.LETTERS && shiftMode != ShiftMode.OFF
     }
@@ -579,7 +600,7 @@ class KeyboardView @JvmOverloads constructor(
         val character = cell.key.character ?: return
         if (!GaCharacters.hasPopup(character)) return
 
-        val variants = GaCharacters.popupVariants(character, isShiftActive())
+        val variants = GaCharacters.popupVariants(character, isShiftActive(), isCapsLocked())
         if (variants.size <= 1) return
 
         val gap = dp(4f)
@@ -961,7 +982,7 @@ class KeyboardView @JvmOverloads constructor(
         val character = cell.key.character ?: return emptyList()
         if (cell.key.action != KeyAction.CHARACTER) return emptyList()
         if (!GaCharacters.hasPopup(character)) return emptyList()
-        return GaCharacters.popupVariants(character, isShiftActive())
+        return GaCharacters.popupVariants(character, isShiftActive(), isCapsLocked())
     }
 
     private fun accessibilityLabel(cell: Cell): String {

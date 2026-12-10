@@ -69,12 +69,19 @@ struct ContentView: View {
                     .foregroundColor(.white)
             }
             .frame(width: 72, height: 72)
+            .overlay(alignment: .bottom) {
+                KenteBand()
+                    .frame(height: 5)
+                    .clipShape(Capsule())
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 9)
+            }
             .shadow(color: brandGreen.opacity(0.25), radius: 10, x: 0, y: 6)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("Ga Keyboard")
                     .font(.system(size: 28, weight: .bold, design: .rounded))
-                Text("ɛ · ɔ · ŋ and every vowel intonation")
+                Text("Gã alphabet · ɛ ɔ ŋ · gb kp ny ŋm ts")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
@@ -118,7 +125,7 @@ struct ContentView: View {
 
             ZStack(alignment: .topLeading) {
                 if sampleText.isEmpty {
-                    Text("Tap here, then use the Ga keyboard. Press and hold a vowel for its intonation strip.")
+                    Text("Tap here, then use the Ga keyboard. Try: Te oyɔɔ tɛŋŋ?")
                         .font(.system(size: 15))
                         .foregroundColor(.secondary)
                         .padding(.horizontal, 12)
@@ -138,7 +145,7 @@ struct ContentView: View {
                     .stroke(Color.primary.opacity(0.08), lineWidth: 1)
             )
 
-            Text("Tip: tap a vowel for its plain form. Press and hold to choose acute, grave, nasal or nasal + tone.")
+            Text("Tip: press and hold a vowel for tone and nasal forms, or g, k, n, ŋ, s, t, h, j for Ga digraphs such as gb, kp, ny and ŋm. Slide sideways to choose, then let go.")
                 .font(.footnote)
                 .foregroundColor(.secondary)
         }
@@ -199,29 +206,40 @@ struct ContentView: View {
 
     private var charactersCard: some View {
         Card {
-            SectionHeader(icon: "character.book.closed", title: "All supported vowel forms", tint: brandGreen)
+            SectionHeader(icon: "character.book.closed", title: "The Ga alphabet", tint: brandGreen)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+                ForEach(GaCharacters.alphabet, id: \.self) { letter in
+                    LetterTile(
+                        text: GaCharacters.uppercase(letter) + letter,
+                        highlighted: ["ɛ", "ɔ", "ŋ"].contains(letter)
+                    )
+                }
+            }
+
+            Text("Digraphs and trigraphs: hold their first letter")
+                .font(.subheadline.weight(.medium))
+                .padding(.top, 4)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 5), spacing: 6) {
+                ForEach(GaCharacters.allDigraphs, id: \.self) { cluster in
+                    LetterTile(text: cluster, highlighted: false)
+                }
+            }
+
+            Text("Vowel forms: hold a vowel")
+                .font(.subheadline.weight(.medium))
+                .padding(.top, 4)
 
             ForEach(GaCharacters.vowelBases, id: \.self) { base in
-                let forms = GaCharacters.lowercaseVariants(for: base)
                 HStack(spacing: 6) {
-                    Text(base)
-                        .font(GaFont.swiftUIFont(size: 19))
-                        .foregroundColor(.secondary)
-                        .frame(width: 22, alignment: .leading)
-
-                    ForEach(forms, id: \.self) { form in
-                        Text(form)
-                            .font(GaFont.swiftUIFont(size: 18))
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(Color.primary.opacity(0.05))
-                            )
+                    ForEach(GaCharacters.lowercaseVariants(for: base), id: \.self) { form in
+                        LetterTile(text: form, highlighted: form == base)
                     }
                 }
             }
 
-            Text("Consonants: b c d f g h j k l m n p r s t w y z, plus ŋ.")
+            Text("Standard Ga spelling does not write tone, so most text uses the plain vowels. The tone and nasal marks are there for teaching, dictionaries and linguistic writing. c, q and x are not Ga letters: hold ɔ, ɛ or ŋ to type them.")
                 .font(.footnote)
                 .foregroundColor(.secondary)
         }
@@ -372,7 +390,55 @@ private struct GaTextEditor: UIViewRepresentable {
     }
 }
 
+/// One letter, digraph or vowel form in the reference card.
+private struct LetterTile: View {
+    let text: String
+    let highlighted: Bool
+
+    var body: some View {
+        Text(text)
+            .font(GaFont.swiftUIFont(size: 18))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, minHeight: 38)
+            .foregroundColor(highlighted ? .white : .primary)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(highlighted ? Color.kenteGreen : Color.primary.opacity(0.05))
+            )
+    }
+}
+
+/// The woven kente band used on the keyboard's top edge.
+private struct KenteBand: View {
+    private static let weave: [(Color, CGFloat)] = [
+        (.kenteGold, 7), (.kenteGreen, 3), (.kenteRed, 2), (.kenteGold, 3), (.kenteBlack, 4), (.kenteGreen, 5)
+    ]
+
+    var body: some View {
+        GeometryReader { proxy in
+            HStack(spacing: 0) {
+                ForEach(0..<Self.repeats(for: proxy.size.width), id: \.self) { _ in
+                    ForEach(Self.weave.indices, id: \.self) { index in
+                        Self.weave[index].0.frame(width: Self.weave[index].1)
+                    }
+                }
+            }
+            .frame(width: proxy.size.width, alignment: .leading)
+            .clipped()
+        }
+    }
+
+    private static func repeats(for width: CGFloat) -> Int {
+        let unit = weave.reduce(CGFloat(0)) { $0 + $1.1 }
+        return max(1, Int((width / unit).rounded(.up)))
+    }
+}
+
 private extension Color {
     /// "Kente" brand green, shared with the keyboard's light-theme accent.
     static let kenteGreen = Color(red: 15 / 255, green: 107 / 255, blue: 79 / 255)
+    static let kenteGold = Color(red: 242 / 255, green: 177 / 255, blue: 60 / 255)
+    static let kenteRed = Color(red: 178 / 255, green: 40 / 255, blue: 36 / 255)
+    static let kenteBlack = Color(red: 27 / 255, green: 26 / 255, blue: 23 / 255)
 }

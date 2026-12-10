@@ -42,8 +42,8 @@
         { "action": "shift", "icon": "shift" },
         { "action": "character", "character": "z" },
         { "action": "character", "character": "ŋ" },
-        { "action": "character", "character": "c" },
         { "action": "character", "character": "ɔ" },
+        { "action": "character", "character": "v" },
         { "action": "character", "character": "b" },
         { "action": "character", "character": "n" },
         { "action": "character", "character": "m" },
@@ -204,6 +204,18 @@
       "forms": ["u", "ú", "ù", "ũ", "ṹ", "ũ̀"]
     }
   ],
+  "alphabet": ["a", "b", "d", "e", "ɛ", "f", "g", "h", "i", "j", "k", "l", "m", "n", "ŋ", "o", "ɔ", "p", "r", "s", "t", "u", "v", "w", "y", "z"],
+  "digraphs": {
+    "g": ["gb", "gw"],
+    "h": ["hw"],
+    "j": ["jw"],
+    "k": ["kp", "kw"],
+    "n": ["ny"],
+    "ŋ": ["ŋm", "ŋw"],
+    "s": ["sh", "shw"],
+    "t": ["ts", "tsw"]
+  },
+  "latinFallbacks": { "ɛ": "q", "ŋ": "x", "ɔ": "c" },
   "uppercase": {
     "a": "A",
     "b": "B",
@@ -225,6 +237,7 @@
     "s": "S",
     "t": "T",
     "u": "U",
+    "v": "V",
     "w": "W",
     "y": "Y",
     "z": "Z",
@@ -234,7 +247,9 @@
   },
   "interaction": {
     "tapVowel": "plain vowel",
-    "longPressVowel": "accent strip with all six forms; slide to choose; release on the key for the plain form",
+    "longPressVowel": "accent strip with all six forms; slide sideways to choose; release without moving for the plain form",
+    "longPressDigraphKey": "strip with the letter, its Ga digraphs and trigraphs (title case with shift, all caps with caps lock) and any Latin fallback",
+    "keyPreview": "enlarged letter above the pressed key (iOS)",
     "tapShift": "one-shot uppercase",
     "doubleTapShift": "caps lock",
     "longPressShift": "caps lock",

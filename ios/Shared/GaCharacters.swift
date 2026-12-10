@@ -94,28 +94,68 @@ enum GaCharacters {
         variants[base] ?? [base]
     }
 
-    /// Uppercases a Ga letter without disturbing combining marks. Foundation's
-    /// locale-aware uppercase is deliberately avoided so the result is stable
-    /// on every device and keyboard language.
-    /// ɛ, ŋ and ɔ sit where q, x and v are on QWERTY, so those Latin letters
-    /// are offered at the end of the long-press strip on the key that replaced
-    /// them. This keeps email addresses, URLs and loanwords typeable.
-    private static let latinFallbacks: [String: String] = ["ɛ": "q", "ŋ": "x", "ɔ": "v"]
+    /// c, q and x are not part of the Ga alphabet, so ɛ, ŋ and ɔ take their
+    /// QWERTY keys (q, x and c). Each Latin letter is the last option in the
+    /// long-press strip of the key that replaced it, so email addresses, URLs
+    /// and loanwords stay typeable. v is a Ga letter and keeps its own key.
+    private static let latinFallbacks: [String: String] = ["ɛ": "q", "ŋ": "x", "ɔ": "c"]
+
+    /// Ga digraphs and trigraphs, offered in the long-press strip of their
+    /// first letter.
+    static let digraphs: [String: [String]] = [
+        "g": ["gb", "gw"],
+        "h": ["hw"],
+        "j": ["jw"],
+        "k": ["kp", "kw"],
+        "n": ["ny"],
+        "ŋ": ["ŋm", "ŋw"],
+        "s": ["sh", "shw"],
+        "t": ["ts", "tsw"]
+    ]
+
+    /// The 26 letters of the Ga alphabet, in alphabetical order.
+    static let alphabet: [String] = [
+        "a", "b", "d", "e", "ɛ", "f", "g", "h", "i", "j", "k", "l", "m",
+        "n", "ŋ", "o", "ɔ", "p", "r", "s", "t", "u", "v", "w", "y", "z"
+    ]
+
+    /// Digraphs and trigraphs in alphabetical order, for the reference card.
+    static var allDigraphs: [String] {
+        alphabet.flatMap { digraphs[$0] ?? [] }
+    }
 
     /// True when holding the key opens a strip of alternatives.
     static func hasPopup(_ character: String) -> Bool {
-        isVowel(character) || latinFallbacks[character] != nil
+        isVowel(character) || latinFallbacks[character] != nil || digraphs[character] != nil
     }
 
-    /// Everything shown in the long-press strip: vowel forms, then any Latin fallback.
-    static func popupVariants(for base: String, uppercase isUpper: Bool) -> [String] {
-        var forms = isVowel(base) ? variants(for: base, uppercase: isUpper) : [isUpper ? uppercase(base) : base]
-        if let fallback = latinFallbacks[base] {
-            forms.append(isUpper ? uppercase(fallback) : fallback)
+    /// True for keys whose strip offers tone and nasal forms.
+    static func hasIntonations(_ character: String) -> Bool {
+        isVowel(character)
+    }
+
+    /// Everything shown in the long-press strip: vowel forms (or the letter
+    /// itself), then Ga digraphs, then any Latin fallback. With shift on,
+    /// digraphs are title case (Gb); with caps lock they are all caps (GB).
+    static func popupVariants(for base: String, uppercase isUpper: Bool, allCaps: Bool = false) -> [String] {
+        let caps = isUpper || allCaps
+        let forms = isVowel(base) ? variants(for: base, uppercase: caps) : [caps ? uppercase(base) : base]
+        let clusters = (digraphs[base] ?? []).map { cluster -> String in
+            if allCaps { return uppercaseAll(cluster) }
+            return isUpper ? uppercase(cluster) : cluster
         }
-        return forms
+        let fallback = latinFallbacks[base].map { caps ? uppercase($0) : $0 }
+        return forms + clusters + (fallback.map { [$0] } ?? [])
     }
 
+    /// Uppercases every letter, keeping combining marks in place.
+    static func uppercaseAll(_ text: String) -> String {
+        text.map { uppercase(String($0)) }.joined()
+    }
+
+    /// Uppercases a Ga letter without disturbing combining marks. Foundation's
+    /// locale-aware uppercase is deliberately avoided so the result is stable
+    /// on every device and keyboard language.
     static func uppercase(_ text: String) -> String {
         guard let first = text.first else { return text }
         let upper = upperBases[first] ?? first.uppercased().first ?? first
