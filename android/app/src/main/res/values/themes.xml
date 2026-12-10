@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Base.Theme.GaKeyboard" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/brand_blue</item>
+        <item name="colorPrimary">@color/brand_green</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorPrimaryContainer">@color/brand_blue_container</item>
-        <item name="colorOnPrimaryContainer">@color/brand_blue_on_container</item>
+        <item name="colorPrimaryContainer">@color/brand_green_container</item>
+        <item name="colorOnPrimaryContainer">@color/brand_green_on_container</item>
+        <item name="colorSecondary">@color/brand_gold</item>
+        <item name="colorSecondaryContainer">@color/brand_gold_container</item>
+        <item name="colorOnSecondaryContainer">@color/brand_gold_on_container</item>
+        <item name="colorSurface">@color/sand_surface</item>
+        <item name="colorSurfaceVariant">@color/sand_surface_variant</item>
+        <item name="colorOnSurface">@color/sand_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/sand_on_surface_variant</item>
+        <item name="colorOutline">@color/sand_outline</item>
+        <item name="colorOutlineVariant">@color/sand_outline</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
     </style>
 

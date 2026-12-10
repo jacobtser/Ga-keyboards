@@ -1,5 +1,9 @@
 import UIKit
 
+/// Colours for the "Kente" visual design: warm sand / charcoal surfaces, deep
+/// kente green (light) or kente gold (dark) as the accent, and a gold marker
+/// on every vowel that has an intonation strip. Values match the Android
+/// `KeyboardThemes` so both keyboards look the same.
 struct KeyboardPalette {
     let isDark: Bool
     let background: UIColor
@@ -7,41 +11,60 @@ struct KeyboardPalette {
     let specialKeyBackground: UIColor
     let keyPressed: UIColor
     let specialKeyPressed: UIColor
+    let keyShadow: UIColor
     let accent: UIColor
     let accentSelected: UIColor
+    let onAccent: UIColor
+    let accentHint: UIColor
     let keyText: UIColor
     let secondaryText: UIColor
+    let popupBackground: UIColor
+    let popupBorder: UIColor
     let noticeBackground: UIColor
+}
+
+private func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, _ alpha: CGFloat = 1) -> UIColor {
+    UIColor(red: red / 255, green: green / 255, blue: blue / 255, alpha: alpha)
 }
 
 enum KeyboardThemes {
 
     static let dark = KeyboardPalette(
         isDark: true,
-        background: UIColor(red: 31 / 255, green: 31 / 255, blue: 31 / 255, alpha: 1),
-        keyBackground: UIColor(red: 74 / 255, green: 74 / 255, blue: 74 / 255, alpha: 1),
-        specialKeyBackground: UIColor(red: 58 / 255, green: 58 / 255, blue: 58 / 255, alpha: 1),
-        keyPressed: UIColor(red: 105 / 255, green: 105 / 255, blue: 105 / 255, alpha: 1),
-        specialKeyPressed: UIColor(red: 84 / 255, green: 84 / 255, blue: 84 / 255, alpha: 1),
-        accent: UIColor(red: 41 / 255, green: 168 / 255, blue: 224 / 255, alpha: 1),
-        accentSelected: UIColor(red: 105 / 255, green: 205 / 255, blue: 244 / 255, alpha: 1),
-        keyText: UIColor(red: 247 / 255, green: 247 / 255, blue: 247 / 255, alpha: 1),
-        secondaryText: UIColor(red: 196 / 255, green: 196 / 255, blue: 196 / 255, alpha: 1),
-        noticeBackground: UIColor(red: 44 / 255, green: 44 / 255, blue: 44 / 255, alpha: 0.97)
+        background: rgb(20, 21, 18),
+        keyBackground: rgb(48, 49, 44),
+        specialKeyBackground: rgb(34, 35, 31),
+        keyPressed: rgb(74, 75, 67),
+        specialKeyPressed: rgb(60, 61, 54),
+        keyShadow: rgb(0, 0, 0, 0.78),
+        accent: rgb(242, 177, 60),
+        accentSelected: rgb(255, 205, 110),
+        onAccent: rgb(36, 24, 0),
+        accentHint: rgb(242, 177, 60),
+        keyText: rgb(245, 242, 234),
+        secondaryText: rgb(189, 183, 169),
+        popupBackground: rgb(58, 59, 53),
+        popupBorder: rgb(86, 87, 78),
+        noticeBackground: rgb(58, 59, 53, 0.97)
     )
 
     static let light = KeyboardPalette(
         isDark: false,
-        background: UIColor(red: 213 / 255, green: 218 / 255, blue: 225 / 255, alpha: 1),
-        keyBackground: .white,
-        specialKeyBackground: UIColor(red: 184 / 255, green: 191 / 255, blue: 201 / 255, alpha: 1),
-        keyPressed: UIColor(red: 207 / 255, green: 216 / 255, blue: 226 / 255, alpha: 1),
-        specialKeyPressed: UIColor(red: 158 / 255, green: 168 / 255, blue: 181 / 255, alpha: 1),
-        accent: UIColor(red: 11 / 255, green: 121 / 255, blue: 174 / 255, alpha: 1),
-        accentSelected: UIColor(red: 55 / 255, green: 165 / 255, blue: 214 / 255, alpha: 1),
-        keyText: UIColor(red: 17 / 255, green: 18 / 255, blue: 20 / 255, alpha: 1),
-        secondaryText: UIColor(red: 71 / 255, green: 78 / 255, blue: 88 / 255, alpha: 1),
-        noticeBackground: UIColor(red: 38 / 255, green: 44 / 255, blue: 52 / 255, alpha: 0.96)
+        background: rgb(232, 227, 217),
+        keyBackground: rgb(255, 253, 248),
+        specialKeyBackground: rgb(207, 198, 182),
+        keyPressed: rgb(236, 229, 216),
+        specialKeyPressed: rgb(185, 174, 155),
+        keyShadow: rgb(120, 108, 88, 0.43),
+        accent: rgb(15, 107, 79),
+        accentSelected: rgb(19, 138, 102),
+        onAccent: .white,
+        accentHint: rgb(201, 140, 18),
+        keyText: rgb(27, 26, 23),
+        secondaryText: rgb(94, 87, 75),
+        popupBackground: rgb(255, 253, 248),
+        popupBorder: rgb(196, 187, 170),
+        noticeBackground: rgb(27, 26, 23, 0.94)
     )
 
     static func palette(
