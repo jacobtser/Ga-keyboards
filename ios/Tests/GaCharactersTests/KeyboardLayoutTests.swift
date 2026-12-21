@@ -34,6 +34,22 @@ final class KeyboardLayoutTests: XCTestCase {
         let withoutGlobe = KeyboardLayouts.rows(for: .letters, showsGlobe: false).last!.keys
         XCTAssertFalse(withoutGlobe.contains { $0.action == .globe })
         let space = { (keys: [KeyDefinition]) in keys.first { $0.action == .space }!.weight }
-        XCTAssertEqual(space(withoutGlobe), space(withGlobe) + 1)
+        let globe = withGlobe.first { $0.action == .globe }!.weight
+        XCTAssertEqual(space(withoutGlobe), space(withGlobe) + globe, accuracy: 0.0001)
+    }
+
+    func testEveryRowFillsTheKeyboardWidth() {
+        for page in [KeyboardPage.letters, .symbols, .moreSymbols] {
+            for globe in [true, false] {
+                for pad in [true, false] {
+                    for field in [FieldKind.text, .email, .url] {
+                        for row in KeyboardLayouts.rows(for: page, showsGlobe: globe, isPad: pad, field: field) {
+                            let width = row.keys.reduce(0) { $0 + $1.weight } + row.inset * 2
+                            XCTAssertEqual(width, 10, accuracy: 0.051, "\(page) globe:\(globe) pad:\(pad) \(field)")
+                        }
+                    }
+                }
+            }
+        }
     }
 }

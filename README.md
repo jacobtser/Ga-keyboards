@@ -165,40 +165,11 @@ repository.
 
 ## Build and run — iOS
 
-Building the iOS keyboard requires macOS with Xcode 15 or newer. The project is
-defined with [XcodeGen](https://github.com/yonaskolb/XcodeGen), so the generated
-`.xcodeproj` is not committed.
-
-```bash
-brew install xcodegen
-cd ios
-xcodegen generate
-open GaKeyboard.xcodeproj
-```
-
-In Xcode:
-
-1. Select the **GaKeyboard** target and set your development team and a unique
-   bundle identifier (the default is `com.gakeyboard.app`).
-2. Set the same team for **GaKeyboardExtension**
-   (`com.gakeyboard.app.keyboard`).
-3. Enable the **App Groups** capability on both targets with
-   `group.com.gakeyboard.app` so the app and keyboard can share settings.
-4. Run the app on a device (keyboard extensions are best tested on hardware;
-   the Simulator can also add the keyboard).
-
-On the device, enable the keyboard in *Settings → General → Keyboard →
-Keyboards → Add New Keyboard → Ga Keyboard*. Turn on **Allow Full Access** if
-you want theme and feedback settings to sync from the app; the keyboard itself
-works without it.
-
-### iOS voice input
-
-Apple does not allow third-party keyboard extensions to open the microphone or
-start dictation. The mic key therefore shows a short notice. To dictate,
-switch to the system keyboard, use its microphone key, then switch back to Ga
-Keyboard. This is an iOS platform limitation, not a missing feature in the
-keyboard.
+See [ios/README.md](ios/README.md). In short: the CI workflow builds an
+unsigned `.ipa` on every push (install it with Sideloadly or AltStore), or
+generate the Xcode project with XcodeGen and run it from a Mac. On iOS a tone
+bar above the keys shows all six forms of the vowel you just typed, and the
+keyboard's settings live inside the keyboard (no App Group needed).
 
 ## Font and icons
 
@@ -239,7 +210,7 @@ Ga Keyboard is designed to work entirely on the device:
 - Android dictation is performed by the device's speech-recognition service;
   the Ga Keyboard app only receives the recognised text and inserts it.
 - Theme, sound and vibration preferences are stored locally
-  (`SharedPreferences` on Android, `UserDefaults`/App Group on iOS).
+  (`SharedPreferences` on Android, the keyboard's own `UserDefaults` on iOS).
 
 ## Licence
 

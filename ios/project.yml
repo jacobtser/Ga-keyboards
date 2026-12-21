@@ -1,7 +1,7 @@
 name: GaKeyboard
 
 options:
-  bundleIdPrefix: com.gakeyboard
+  bundleIdPrefix: com.jacobtser
   deploymentTarget:
     iOS: "15.0"
   xcodeVersion: "15.0"
@@ -13,9 +13,11 @@ settings:
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "15.0"
     TARGETED_DEVICE_FAMILY: "1,2"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
     CODE_SIGN_STYLE: Automatic
+    # Put your Apple team ID here (or pick the team in Xcode's Signing tab).
+    DEVELOPMENT_TEAM: ""
     CLANG_ENABLE_MODULES: YES
 
 targets:
@@ -26,15 +28,16 @@ targets:
       - path: GaKeyboard
         excludes:
           - Info.plist
-          - GaKeyboard.entitlements
+          - PrivacyInfo.xcprivacy
+      - path: GaKeyboard/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: Shared
     settings:
       base:
         PRODUCT_NAME: GaKeyboard
-        PRODUCT_BUNDLE_IDENTIFIER: com.gakeyboard.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.jacobtser.gakeyboard
         INFOPLIST_FILE: GaKeyboard/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: GaKeyboard/GaKeyboard.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
     dependencies:
@@ -48,15 +51,16 @@ targets:
       - path: GaKeyboardExtension
         excludes:
           - Info.plist
-          - GaKeyboardExtension.entitlements
+          - PrivacyInfo.xcprivacy
+      - path: GaKeyboardExtension/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: Shared
     settings:
       base:
         PRODUCT_NAME: GaKeyboardExtension
-        PRODUCT_BUNDLE_IDENTIFIER: com.gakeyboard.app.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: com.jacobtser.gakeyboard.keyboard
         INFOPLIST_FILE: GaKeyboardExtension/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: GaKeyboardExtension/GaKeyboardExtension.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
@@ -66,6 +70,7 @@ schemes:
     build:
       targets:
         GaKeyboard: all
+        GaKeyboardExtension: all
     run:
       config: Debug
     archive:

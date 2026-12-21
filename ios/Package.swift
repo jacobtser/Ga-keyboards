@@ -8,7 +8,7 @@ let package = Package(
     name: "GaKeyboardShared",
     platforms: [.iOS(.v15), .macOS(.v12)],
     targets: [
-        .target(name: "GaCharacters", path: "Shared", sources: ["GaCharacters.swift"]),
+        .target(name: "GaCharacters", path: "Shared", sources: ["GaCharacters.swift", "GaText.swift"]),
         .target(name: "GaLayout", path: "GaKeyboardExtension", sources: ["KeyboardLayout.swift"]),
         .testTarget(name: "GaCharactersTests", dependencies: ["GaCharacters", "GaLayout"], path: "Tests/GaCharactersTests"),
     ]

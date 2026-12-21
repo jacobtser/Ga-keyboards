@@ -23,3 +23,6 @@ ios/*.xcodeproj/
 .build/
 .swiftpm/
 Package.resolved
+ios/build/
+ios/ipa/
+ios/*.ipa

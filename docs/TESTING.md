@@ -112,39 +112,42 @@ symbol page, and the voice dialog.
 
 ## iOS device pass
 
-The keyboard cannot be compiled on Windows; use a Mac with Xcode 15+.
-
-```bash
-brew install xcodegen
-cd ios
-xcodegen generate
-open GaKeyboard.xcodeproj
-```
-
-Set a development team for both targets and enable the
-`group.com.gakeyboard.app` App Group. Run the **GaKeyboard** app on a device,
-then add the keyboard in *Settings → General → Keyboard → Keyboards → Add New
-Keyboard → Ga Keyboard*.
+Get the app onto a device either from the **CI** GitHub Actions
+artifact (unsigned IPA, install with Sideloadly or AltStore) or by building on a
+Mac with Xcode 15+ (see `ios/README.md`). Then add the keyboard in
+*Settings → General → Keyboard → Keyboards → Add New Keyboard → Gã*.
 
 ### Manual checklist
 
-1. The setup app lists the two installation steps and opens Settings.
-2. The **Try it** field accepts Ga text and long-press accents.
-3. The keyboard appears in other apps and can be switched with the globe key.
-4. Shift, caps lock, delete, double-space period and Return labels behave as on
-   Android.
-5. Theme and sound/haptics settings sync from the app when **Allow Full Access**
-   is on; the keyboard still works when it is off.
-6. The mic key shows the iOS limitation notice instead of failing silently.
-7. Rotate the device and check the keyboard height and key hit areas.
-8. Test in Messages, Safari (search field), Notes and a secure text field
-   (keyboard should still appear; no text is stored by the keyboard).
+1. The setup app's **Open Settings** button opens the app's Settings page,
+   which lists **Keyboards**.
+2. The keyboard appears in other apps; the globe key (when shown) switches
+   keyboards on tap and lists them on hold.
+3. Type `ɛ`, then tap each form in the tone bar: the vowel is replaced each
+   time, and the current form is highlighted. Repeat with a capital `Ɔ`.
+4. Hold each vowel: the balloon shows six forms; sliding picks one and the
+   release types it. Check the left- and right-most vowels (`ɛ`, `a`, `o`, `p`
+   row edges) stay inside the screen.
+5. Hold g, k, n, ŋ, s, t, h and j for their digraphs, and ɛ, ŋ, ɔ for q, x,
+   c; check Gb with shift and GB with caps lock.
+6. Type quickly with two thumbs: no letters are dropped or swapped.
+7. Shift (tap), caps lock (double-tap), automatic capitals after `. `,
+   double-space full stop, delete repeat and word delete.
+8. Hold the space bar and slide: the cursor moves through text with tone marks
+   without splitting a letter from its marks.
+9. Return key labels and colour in Messages (send), Safari (go/search) and
+   Notes (return); the return key is dimmed in empty fields that ask for it.
+10. Email and URL fields show `@`, `/` and `.`; number fields open on `123`.
+11. Settings panel: each theme (Auto in light and dark mode, Light, Dark,
+    Kente), clicks and haptics with and without Full Access.
+12. Rotate to landscape and try an iPad: heights, key sizes and the
+    hide-keyboard key.
+13. VoiceOver: keys are read out; a vowel's actions offer the six forms.
 
 ### Known platform limitations
 
-- iOS keyboard extensions cannot access the microphone or start dictation; use
-  the system keyboard's dictation and switch back.
-- Shared settings require Full Access; without it the extension uses its own
-  defaults.
+- iOS keyboard extensions cannot use the microphone; dictate with the system
+  keyboard and switch back.
+- Secure text fields always use the system keyboard.
 - The Xcode project is generated from `ios/project.yml`; regenerate it after
   adding source files.

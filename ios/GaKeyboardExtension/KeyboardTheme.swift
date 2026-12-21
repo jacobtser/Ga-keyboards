@@ -1,89 +1,105 @@
 import UIKit
 
-/// Colours for the "Kente" visual design: warm sand / charcoal surfaces, deep
-/// kente green (light) or kente gold (dark) as the accent, and a gold marker
-/// under every vowel that has an intonation strip, and a woven kente band
-/// along the top edge. Values match the Android
-/// `KeyboardThemes` so both keyboards look the same.
+/// Colours for one keyboard theme.
 struct KeyboardPalette {
-    let isDark: Bool
+    /// `.clear` lets the system keyboard backdrop show through (Auto theme).
     let background: UIColor
-    let keyBackground: UIColor
-    let specialKeyBackground: UIColor
-    let keyPressed: UIColor
-    let specialKeyPressed: UIColor
-    let keyShadow: UIColor
-    let accent: UIColor
-    let accentSelected: UIColor
-    let onAccent: UIColor
-    let accentHint: UIColor
+    let letterKey: UIColor
+    let letterKeyPressed: UIColor
+    let functionKey: UIColor
+    let functionKeyPressed: UIColor
     let keyText: UIColor
     let secondaryText: UIColor
-    let popupBackground: UIColor
+    let keyShadow: UIColor
+    let accent: UIColor
+    let accentText: UIColor
+    let popup: UIColor
     let popupBorder: UIColor
-    let popupShadow: UIColor
-    let noticeBackground: UIColor
-}
-
-private func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, _ alpha: CGFloat = 1) -> UIColor {
-    UIColor(red: red / 255, green: green / 255, blue: blue / 255, alpha: alpha)
+    let isDark: Bool
+    let showsKenteStripe: Bool
 }
 
 enum KeyboardThemes {
 
-    static let dark = KeyboardPalette(
-        isDark: true,
-        background: rgb(20, 21, 18),
-        keyBackground: rgb(48, 49, 44),
-        specialKeyBackground: rgb(34, 35, 31),
-        keyPressed: rgb(74, 75, 67),
-        specialKeyPressed: rgb(60, 61, 54),
-        keyShadow: rgb(0, 0, 0, 0.78),
-        accent: rgb(242, 177, 60),
-        accentSelected: rgb(255, 205, 110),
-        onAccent: rgb(36, 24, 0),
-        accentHint: rgb(242, 177, 60),
-        keyText: rgb(245, 242, 234),
-        secondaryText: rgb(189, 183, 169),
-        popupBackground: rgb(58, 59, 53),
-        popupBorder: rgb(86, 87, 78),
-        popupShadow: rgb(0, 0, 0, 0.55),
-        noticeBackground: rgb(58, 59, 53, 0.97)
-    )
-
-    static let light = KeyboardPalette(
-        isDark: false,
-        background: rgb(232, 227, 217),
-        keyBackground: rgb(255, 253, 248),
-        specialKeyBackground: rgb(207, 198, 182),
-        keyPressed: rgb(236, 229, 216),
-        specialKeyPressed: rgb(185, 174, 155),
-        keyShadow: rgb(120, 108, 88, 0.43),
-        accent: rgb(15, 107, 79),
-        accentSelected: rgb(19, 138, 102),
-        onAccent: .white,
-        accentHint: rgb(201, 140, 18),
-        keyText: rgb(27, 26, 23),
-        secondaryText: rgb(94, 87, 75),
-        popupBackground: rgb(255, 253, 248),
-        popupBorder: rgb(196, 187, 170),
-        popupShadow: rgb(80, 66, 40, 0.28),
-        noticeBackground: rgb(27, 26, 23, 0.94)
-    )
-
-    static func palette(
-        mode: KeyboardThemeMode,
-        traitCollection: UITraitCollection
-    ) -> KeyboardPalette {
-        let useDark: Bool
-        switch mode {
-        case .dark:
-            useDark = true
-        case .light:
-            useDark = false
-        case .system:
-            useDark = traitCollection.userInterfaceStyle == .dark
-        }
-        return useDark ? dark : light
+    private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> UIColor {
+        UIColor(red: r / 255, green: g / 255, blue: b / 255, alpha: a)
     }
+
+    /// Matches the iOS system keyboard in light mode.
+    private static func nativeLight(background: UIColor) -> KeyboardPalette {
+        KeyboardPalette(
+            background: background,
+            letterKey: .white,
+            letterKeyPressed: rgb(171, 177, 186),
+            functionKey: rgb(171, 177, 186),
+            functionKeyPressed: .white,
+            keyText: .black,
+            secondaryText: rgb(84, 90, 99),
+            keyShadow: rgb(136, 138, 142),
+            accent: rgb(0, 122, 255),
+            accentText: .white,
+            popup: .white,
+            popupBorder: rgb(0, 0, 0, 0.12),
+            isDark: false,
+            showsKenteStripe: false
+        )
+    }
+
+    /// Matches the iOS system keyboard in dark mode.
+    private static func nativeDark(background: UIColor) -> KeyboardPalette {
+        KeyboardPalette(
+            background: background,
+            letterKey: rgb(107, 107, 107),
+            letterKeyPressed: rgb(71, 71, 71),
+            functionKey: rgb(71, 71, 71),
+            functionKeyPressed: rgb(107, 107, 107),
+            keyText: .white,
+            secondaryText: rgb(200, 200, 204),
+            keyShadow: rgb(0, 0, 0, 0.55),
+            accent: rgb(10, 132, 255),
+            accentText: .white,
+            popup: rgb(107, 107, 107),
+            popupBorder: rgb(0, 0, 0, 0.3),
+            isDark: true,
+            showsKenteStripe: false
+        )
+    }
+
+    /// Warm black and gold, with a kente stripe under the tone bar.
+    static let kente = KeyboardPalette(
+        background: rgb(24, 19, 14),
+        letterKey: rgb(52, 43, 33),
+        letterKeyPressed: rgb(78, 63, 45),
+        functionKey: rgb(78, 63, 45),
+        functionKeyPressed: rgb(52, 43, 33),
+        keyText: rgb(250, 238, 214),
+        secondaryText: rgb(216, 190, 146),
+        keyShadow: rgb(0, 0, 0, 0.6),
+        accent: rgb(238, 174, 41),
+        accentText: rgb(31, 22, 10),
+        popup: rgb(64, 53, 40),
+        popupBorder: rgb(238, 174, 41, 0.35),
+        isDark: true,
+        showsKenteStripe: true
+    )
+
+    static func palette(mode: KeyboardThemeMode, traitCollection: UITraitCollection) -> KeyboardPalette {
+        switch mode {
+        case .system:
+            return traitCollection.userInterfaceStyle == .dark
+                ? nativeDark(background: .clear)
+                : nativeLight(background: .clear)
+        case .light:
+            return nativeLight(background: rgb(209, 212, 217))
+        case .dark:
+            return nativeDark(background: rgb(43, 43, 45))
+        case .kente:
+            return kente
+        }
+    }
+
+    /// Colours of the stripe drawn under the tone bar in the Kente theme.
+    static let kenteStripe: [UIColor] = [
+        rgb(238, 174, 41), rgb(22, 122, 74), rgb(238, 174, 41), rgb(196, 42, 36), rgb(16, 16, 16)
+    ]
 }

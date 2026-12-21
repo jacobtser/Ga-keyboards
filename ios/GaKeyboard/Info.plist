@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Ga Keyboard</string>
+    <string>Gã Keyboard</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -25,7 +25,7 @@
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>Ga Keyboard. Noto Sans is licensed under the SIL Open Font License 1.1.</string>
+    <string>Gã Keyboard. Noto Sans is licensed under the SIL Open Font License 1.1.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key>
