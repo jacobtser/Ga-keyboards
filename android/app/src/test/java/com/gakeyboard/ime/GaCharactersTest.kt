@@ -2,6 +2,7 @@ package com.gakeyboard.ime
 
 import com.gakeyboard.ime.keyboard.GaCharacters
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,5 +55,38 @@ class GaCharactersTest {
         assertEquals("Ɔ̃́", upper[4])
         assertTrue(GaCharacters.isVowel("ɔ"))
         assertTrue(!GaCharacters.isVowel("ŋ"))
+    }
+
+    @Test
+    fun `non-Ga QWERTY letters are reachable from the Ga key that took their place`() {
+        assertEquals("q", GaCharacters.popupVariants("ɛ", uppercase = false).last())
+        assertEquals("C", GaCharacters.popupVariants("ɔ", uppercase = true).last())
+        assertEquals(listOf("ŋ", "ŋm", "ŋw", "x"), GaCharacters.popupVariants("ŋ", uppercase = false))
+        assertEquals(GaCharacters.variantsFor("a", uppercase = false), GaCharacters.popupVariants("a", uppercase = false))
+        assertTrue(GaCharacters.hasPopup("ŋ"))
+        assertFalse(GaCharacters.hasPopup("z"))
+        assertFalse(GaCharacters.hasPopup("v"))
+    }
+
+    @Test
+    fun `Ga digraphs and trigraphs are offered on their first letter`() {
+        assertEquals(listOf("g", "gb", "gw"), GaCharacters.popupVariants("g", uppercase = false))
+        assertEquals(listOf("k", "kp", "kw"), GaCharacters.popupVariants("k", uppercase = false))
+        assertEquals(listOf("t", "ts", "tsw"), GaCharacters.popupVariants("t", uppercase = false))
+        assertEquals(listOf("s", "sh", "shw"), GaCharacters.popupVariants("s", uppercase = false))
+        assertEquals(listOf("n", "ny"), GaCharacters.popupVariants("n", uppercase = false))
+        val all = GaCharacters.DIGRAPHS.values.flatten().toSet()
+        assertEquals(
+            setOf("gb", "gw", "hw", "jw", "kp", "kw", "ny", "ŋm", "ŋw", "sh", "ts", "shw", "tsw"),
+            all
+        )
+    }
+
+    @Test
+    fun `digraphs are title case with shift and all caps with caps lock`() {
+        assertEquals(listOf("Ŋ", "Ŋm", "Ŋw", "X"), GaCharacters.popupVariants("ŋ", uppercase = true))
+        assertEquals(listOf("Ŋ", "ŊM", "ŊW", "X"), GaCharacters.popupVariants("ŋ", uppercase = true, allCaps = true))
+        assertEquals("TSW", GaCharacters.uppercaseAll("tsw"))
+        assertEquals("ƐƆ̃́", GaCharacters.uppercaseAll("ɛɔ̃́"))
     }
 }

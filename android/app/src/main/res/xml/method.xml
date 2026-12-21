@@ -4,10 +4,10 @@
     android:supportsSwitchingToNextInputMethod="true">
 
     <subtype
-        android:imeSubtypeLocale="ga"
+        android:imeSubtypeLocale="gaa_GH"
         android:imeSubtypeMode="keyboard"
         android:isAsciiCapable="true"
         android:label="@string/subtype_ga"
-        android:languageTag="ga" />
+        android:languageTag="gaa-GH" />
 
 </input-method>

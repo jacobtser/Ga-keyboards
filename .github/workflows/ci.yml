@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, lint and build
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ga-keyboard-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-reports
+          path: android/app/build/reports
+
+  font:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install fonttools
+      - name: Bundled font covers every keyboard glyph
+        run: |
+          python tools/verify_font.py NotoSans-Ga.ttf
+          python tools/verify_font.py android/app/src/main/assets/fonts/NotoSans-Regular.ttf
+          python tools/verify_font.py ios/GaKeyboardExtension/Resources/NotoSans-Regular.ttf
+
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Character table tests
+        run: swift test
+      - name: Generate Xcode project
+        run: brew install xcodegen && xcodegen generate
+      - name: Build app and keyboard extension
+        run: >
+          xcodebuild -project GaKeyboard.xcodeproj -scheme GaKeyboard
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Build unsigned device IPA (for sideloading)
+        run: |
+          xcodebuild -project GaKeyboard.xcodeproj -scheme GaKeyboard             -sdk iphoneos -destination 'generic/platform=iOS'             -configuration Release -derivedDataPath build             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          APP=build/Build/Products/Release-iphoneos/GaKeyboard.app
+          test -d "$APP/PlugIns/GaKeyboardExtension.appex"
+          mkdir -p ipa/Payload
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry ../GaKeyboard-unsigned.ipa Payload)
+          ls -l GaKeyboard-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ga-keyboard-unsigned-ipa
+          path: ios/GaKeyboard-unsigned.ipa
+
+  # After a green build, keep the latest installers on a branch so the website
+  # (public/download/ga in the Dã́ngme app) can copy them with plain git
+  # instead of downloading Actions artifacts by hand. main publishes to
+  # `builds`; any other branch publishes to `builds-<branch>` for testing.
+  publish:
+    if: github.event_name == 'push' && !startsWith(github.ref_name, 'builds')
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ga-keyboard-debug-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: ga-keyboard-unsigned-ipa
+          path: ipa
+      - name: Commit installers to the builds branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir out
+          cp apk/*.apk out/GaKeyboard.apk
+          cp ipa/GaKeyboard-unsigned.ipa out/GaKeyboard-unsigned.ipa
+          (cd out && sha256sum GaKeyboard.apk GaKeyboard-unsigned.ipa > SHA256SUMS.txt)
+          printf 'Built from %s on %s\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%MZ)" > out/BUILD.txt
+          cd out
+          git init -q -b builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "Installers built from ${GITHUB_SHA}"
+          if [ "$GITHUB_REF_NAME" = "main" ]; then target=builds; else target="builds-${GITHUB_REF_NAME//\//-}"; fi
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "builds:${target}"

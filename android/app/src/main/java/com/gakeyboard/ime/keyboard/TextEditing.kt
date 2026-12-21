@@ -45,4 +45,17 @@ object TextEditing {
 
         return count
     }
+
+    /**
+     * True when [text] ends with a word (letter, digit or accented letter)
+     * followed by one space, so a second space should become ". ".
+     */
+    fun endsWordThenSpace(text: CharSequence?): Boolean {
+        if (text == null || text.length < 2 || text[text.length - 1] != ' ') return false
+        val beforeSpace = text.subSequence(0, text.length - 1)
+        val clusterLength = trailingClusterLength(beforeSpace)
+        if (clusterLength == 0) return false
+        val base = Character.codePointAt(beforeSpace, beforeSpace.length - clusterLength)
+        return Character.isLetterOrDigit(base)
+    }
 }

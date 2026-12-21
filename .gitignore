@@ -20,3 +20,9 @@ ios/*.xcodeproj/
 # Generated
 *.log
 *.hprof
+.build/
+.swiftpm/
+Package.resolved
+ios/build/
+ios/ipa/
+ios/*.ipa

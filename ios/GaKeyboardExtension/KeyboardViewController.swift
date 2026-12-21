@@ -1,22 +1,26 @@
 import UIKit
 
-final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedback {
+final class KeyboardViewController: UIInputViewController {
 
     private var keyboardView: KeyboardView!
     private var heightConstraint: NSLayoutConstraint?
-    private var lastKeyWasSpace = false
+    private let settings = KeyboardSettings.shared
     private var lastSpaceTime: CFTimeInterval = 0
+    private var hasAppeared = false
+    private var lastNeedsGlobe: Bool?
+
+    // MARK: Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
-
         GaFont.registerBundledFont()
-        SharedSettings.registerDefaults()
-        primaryLanguage = "ga"
+        primaryLanguage = "gaa"
+        inputView?.allowsSelfSizing = true
 
-        keyboardView = KeyboardView(frame: .zero)
+        keyboardView = KeyboardView(frame: view.bounds)
         keyboardView.translatesAutoresizingMaskIntoConstraints = false
         keyboardView.delegate = self
+        keyboardView.configureGlobe(target: self, action: #selector(handleInputModeList(from:with:)))
         view.addSubview(keyboardView)
 
         NSLayoutConstraint.activate([
@@ -26,173 +30,220 @@ final class KeyboardViewController: UIInputViewController, UIInputViewAudioFeedb
             keyboardView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        let height = keyboardView.preferredHeight(bottomInset: 0)
-        let constraint = view.heightAnchor.constraint(equalToConstant: height)
-        constraint.priority = UILayoutPriority(999)
-        constraint.isActive = true
-        heightConstraint = constraint
+        let height = view.heightAnchor.constraint(equalToConstant: keyboardView.preferredHeight())
+        height.priority = UILayoutPriority(999)
+        height.isActive = true
+        heightConstraint = height
 
-        loadSettings()
-        updateShiftState()
+        applySettings()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        loadSettings()
-        keyboardView.beginInput()
-        keyboardView.setReturnLabel(returnLabel)
-        updateHeightIfNeeded()
-        updateShiftState()
+        applySettings()
+        refreshContext(resetPage: true)
+        hasAppeared = true
     }
 
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        updateHeightIfNeeded()
-    }
-
-    override func viewSafeAreaInsetsDidChange() {
-        super.viewSafeAreaInsetsDidChange()
-        updateHeightIfNeeded()
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        updateHeight()
+        if hasAppeared, keyboardView != nil, lastNeedsGlobe != needsInputModeSwitchKey {
+            refreshContext(resetPage: false)
+        }
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        guard previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle else {
-            return
-        }
-        updateHeightIfNeeded()
+        updateHeight()
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
-        updateShiftState()
+        refreshContext(resetPage: false)
     }
 
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
-        updateShiftState()
+        refreshTextState()
     }
 
-    var enableInputClicksWhenVisible: Bool {
-        true
-    }
-
-    // MARK: - Settings
-
-    private func loadSettings() {
-        let defaults = SharedSettings.defaults
-        let theme = KeyboardThemeMode(
-            rawValue: defaults.integer(forKey: SharedSettings.Key.themeMode)
-        ) ?? .system
-
-        keyboardView.applySettings(
-            themeMode: theme,
-            sound: defaults.bool(forKey: SharedSettings.Key.soundEnabled),
-            haptics: defaults.bool(forKey: SharedSettings.Key.hapticsEnabled)
-        )
-    }
-
-    private func updateHeightIfNeeded() {
-        guard let constraint = heightConstraint else { return }
-        let target = keyboardView.preferredHeight(bottomInset: view.safeAreaInsets.bottom)
+    private func updateHeight() {
+        guard let constraint = heightConstraint, keyboardView != nil else { return }
+        let target = keyboardView.preferredHeight()
         if abs(constraint.constant - target) > 0.5 {
             constraint.constant = target
         }
     }
 
-    // MARK: - Shift and return
+    private func applySettings() {
+        keyboardView.apply(theme: settings.theme, clicks: settings.keyClicks, haptics: settings.haptics)
+    }
 
-    private var shouldAutoShift: Bool {
+    // MARK: Text field context
+
+    private func refreshContext(resetPage: Bool) {
+        let proxy = textDocumentProxy
+        var context = KeyboardContext()
+        context.showsGlobe = needsInputModeSwitchKey
+        lastNeedsGlobe = context.showsGlobe
+
+        switch proxy.keyboardType ?? .default {
+        case .emailAddress:
+            context.field = .email
+        case .URL, .webSearch:
+            context.field = .url
+        case .numberPad, .phonePad, .decimalPad, .asciiCapableNumberPad, .numbersAndPunctuation:
+            context.startsOnSymbols = true
+        default:
+            break
+        }
+
+        let returnType = proxy.returnKeyType ?? .default
+        context.returnLabel = Self.label(for: returnType)
+        context.returnIsAction = Self.isActionReturn(returnType)
+
+        if proxy.enablesReturnKeyAutomatically == true {
+            let hasText = !(proxy.documentContextBeforeInput ?? "").isEmpty
+                || !(proxy.documentContextAfterInput ?? "").isEmpty
+            context.returnEnabled = hasText
+        }
+
+        keyboardView.update(context: context, resetPage: resetPage)
+        refreshTextState()
+    }
+
+    /// Shift and the tone bar follow the text before the cursor.
+    private func refreshTextState() {
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        if before.isEmpty { return true }
-        if before.hasSuffix("\n") { return true }
-
-        let sentenceEnd = #"[.!?]["')\]]?\s$"#
-        return before.range(of: sentenceEnd, options: .regularExpression) != nil
+        keyboardView.setAutoCapitalize(GaText.shouldCapitalize(before: before, mode: capitalizationMode))
+        keyboardView.showTrailingVowel(GaText.trailingVowel(in: before))
     }
 
-    private func updateShiftState() {
-        keyboardView.setAutoShift(shouldAutoShift)
+    private var capitalizationMode: GaText.CapitalizationMode {
+        guard settings.autoCapitals else { return .none }
+        switch textDocumentProxy.autocapitalizationType ?? .sentences {
+        case .none: return .none
+        case .words: return .words
+        case .sentences: return .sentences
+        case .allCharacters: return .allCharacters
+        @unknown default: return .sentences
+        }
     }
 
-    private var returnLabel: String {
-        let type = (textDocumentProxy.returnKeyType as? UIReturnKeyType) ?? .default
+    private static func label(for type: UIReturnKeyType) -> String {
         switch type {
-        case .go:
-            return "go"
-        case .search:
-            return "search"
-        case .send:
-            return "send"
-        case .next:
-            return "next"
-        case .done:
-            return "done"
-        case .continue:
-            return "continue"
-        case .join:
-            return "join"
-        case .route:
-            return "route"
-        case .emergencyCall:
-            return "call"
-        case .default:
-            return "return"
-        @unknown default:
-            return "return"
+        case .go: return "go"
+        case .google, .search, .yahoo: return "search"
+        case .join: return "join"
+        case .next: return "next"
+        case .route: return "route"
+        case .send: return "send"
+        case .done: return "done"
+        case .emergencyCall: return "call"
+        case .continue: return "continue"
+        case .default: return "return"
+        @unknown default: return "return"
+        }
+    }
+
+    private static func isActionReturn(_ type: UIReturnKeyType) -> Bool {
+        switch type {
+        case .go, .google, .search, .yahoo, .join, .route, .send, .done, .emergencyCall:
+            return true
+        default:
+            return false
         }
     }
 }
 
-// MARK: - Keyboard delegate
+// MARK: - Keyboard actions
 
 extension KeyboardViewController: KeyboardViewDelegate {
 
-    func keyboardView(_ keyboardView: KeyboardView, didInput text: String) {
+    var keyboardHasFullAccess: Bool { hasFullAccess }
+
+    func keyboardInsert(_ text: String) {
         textDocumentProxy.insertText(text)
-        lastKeyWasSpace = false
-        updateShiftState()
+        lastSpaceTime = 0
+        refreshAfterEdit()
     }
 
-    func keyboardViewDidDelete(_ keyboardView: KeyboardView) {
+    func keyboardDeleteBackward() {
         textDocumentProxy.deleteBackward()
-        lastKeyWasSpace = false
-        updateShiftState()
+        lastSpaceTime = 0
+        refreshAfterEdit()
     }
 
-    func keyboardViewDidSpace(_ keyboardView: KeyboardView) {
+    func keyboardDeleteWordBackward() {
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        let count = GaText.wordDeletionCount(before: before)
+        for _ in 0..<count { textDocumentProxy.deleteBackward() }
+        lastSpaceTime = 0
+        refreshAfterEdit()
+    }
+
+    func keyboardSpace() {
         let now = CACurrentMediaTime()
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-
-        if lastKeyWasSpace,
-           now - lastSpaceTime <= 0.45,
-           before.hasSuffix(" ") {
+        if settings.doubleSpacePeriod,
+           now - lastSpaceTime < 0.4,
+           GaText.canInsertDoubleSpacePeriod(before: before) {
             textDocumentProxy.deleteBackward()
             textDocumentProxy.insertText(". ")
-            lastKeyWasSpace = false
+            lastSpaceTime = 0
         } else {
             textDocumentProxy.insertText(" ")
-            lastKeyWasSpace = true
+            lastSpaceTime = now
         }
-
-        lastSpaceTime = now
-        updateShiftState()
+        refreshAfterEdit()
     }
 
-    func keyboardViewDidReturn(_ keyboardView: KeyboardView) {
+    func keyboardReturn() {
         textDocumentProxy.insertText("\n")
-        lastKeyWasSpace = false
-        updateShiftState()
+        lastSpaceTime = 0
+        refreshAfterEdit()
     }
 
-    func keyboardViewDidGlobe(_ keyboardView: KeyboardView) {
-        advanceToNextInputMode()
+    func keyboardMoveCursor(by direction: Int) {
+        let proxy = textDocumentProxy
+        let length: Int
+        if direction < 0 {
+            guard let last = proxy.documentContextBeforeInput?.last else { return }
+            length = String(last).utf16.count
+        } else {
+            guard let next = proxy.documentContextAfterInput?.first else { return }
+            length = String(next).utf16.count
+        }
+        proxy.adjustTextPosition(byCharacterOffset: direction * length)
     }
 
-    func keyboardViewDidMic(_ keyboardView: KeyboardView) {
-        keyboardView.showNotice(
-            "Voice input isn't available in iOS keyboard extensions. "
-            + "Dictate with the system keyboard, then switch back to Ga Keyboard."
-        )
+    func keyboardReplaceTrailingVowel(with form: String) {
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        guard let current = GaText.trailingVowel(in: before), current.text != form else { return }
+        textDocumentProxy.deleteBackward()
+        textDocumentProxy.insertText(form)
+        refreshAfterEdit()
+    }
+
+    func keyboardDismiss() {
+        dismissKeyboard()
+    }
+
+    func keyboardSettingsChanged() {
+        applySettings()
+        refreshTextState()
+    }
+
+    func keyboardPlayClick() {
+        UIDevice.current.playInputClick()
+    }
+
+    private func refreshAfterEdit() {
+        refreshTextState()
+        let proxy = textDocumentProxy
+        if proxy.enablesReturnKeyAutomatically == true {
+            refreshContext(resetPage: false)
+        }
     }
 }

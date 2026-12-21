@@ -1,13 +1,15 @@
 # Ga Keyboard layout
 
-Both the Android and iOS keyboards use the same four-row letter layout. It is
-the mock-up layout requested for the project: the Ga letters **ɛ**, **ɔ** and
-**ŋ** replace **q**, **v** and **x** on a familiar QWERTY footprint.
+Both the Android and iOS keyboards use the same four-row letter layout. It puts
+the 26 letters of the Ga alphabet (A B D E Ɛ F G H I J K L M N Ŋ O Ɔ P R S T U
+V W Y Z) on a familiar QWERTY footprint. **c**, **q** and **x** are not Ga
+letters, so the Ga letters **ɛ**, **ŋ** and **ɔ** take the q, x and c keys,
+and **v** keeps its own key.
 
 ```
 ɛ   w   e   r   t   y   u   i   o   p
   a   s   d   f   g   h   j   k   l
-  ⇧   z   ŋ   c   ɔ   b   n   m   ⌫
+  ⇧   z   ŋ   ɔ   v   b   n   m   ⌫
 123  🌐  🎤           space          return
 ```
 
@@ -39,8 +41,39 @@ The return key label follows the field: `return`, `go`, `search`, `send`,
 
 Every vowel has six written forms: plain, acute (high tone), grave (low tone),
 nasal, nasal + acute, and nasal + grave. Tapping a vowel types the plain form.
-Pressing and holding opens an accent strip above the key; slide to the form you
-want and release.
+Pressing and holding opens an accent strip above the key, with the plain form
+right over your finger. Slide sideways to the form you want and release;
+release without moving to keep the plain form, or drag well away to cancel.
+
+Standard Ga spelling does not write tone, so everyday text uses the plain
+vowels. The tone and nasal forms are there for teaching material,
+dictionaries and linguistic writing.
+
+`c`, `q` and `x` are not Ga letters, so they are the last option in the strip
+of the key that took their place: hold `ɛ` → `q`, `ŋ` → `x`, `ɔ` → `c`.
+
+## Digraphs and trigraphs
+
+Ga writes several sounds with two or three letters. Hold the first letter to
+type the whole cluster in one go:
+
+| Hold | Strip |
+| --- | --- |
+| g | g · gb · gw |
+| h | h · hw |
+| j | j · jw |
+| k | k · kp · kw |
+| n | n · ny |
+| ŋ | ŋ · ŋm · ŋw · x |
+| s | s · sh · shw |
+| t | t · ts · tsw |
+
+With one-shot Shift the cluster is title case (`Gb`, `Ŋm`, `Tsw`); with caps
+lock it is all caps (`GB`, `ŊM`, `TSW`). Typing the letters one at a time
+works too.
+
+The keyboard is registered as Ga (`gaa`, Ghana). Note that `ga` is the code for
+Irish and must not be used.
 
 | Base | Plain | Acute | Grave | Nasal | Nasal + acute | Nasal + grave |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -63,9 +96,10 @@ letters, not decorative variants.
 
 ### Accessibility
 
-- **Android / TalkBack:** every vowel exposes custom actions for each form, so
+- **Android / TalkBack:** every key with a strip (vowels and digraph keys)
+  exposes custom actions for each form, so
   the strip can be used without a sliding long-press gesture.
-- **iOS / VoiceOver:** every vowel exposes "Type …" custom actions for each
+- **iOS / VoiceOver:** every key with a strip exposes "Type …" custom actions for each
   form and announces that intonation choices are available.
 
 ## Symbols
@@ -80,7 +114,7 @@ middle dot.
 | Lowercase | Uppercase |
 | --- | --- |
 | a b c d e f g h i j k l m n o p | A B C D E F G H I J K L M N O P |
-| r s t u w y z | R S T U W Y Z |
+| r s t u v w y z | R S T U V W Y Z |
 | ɛ | Ɛ |
 | ɔ | Ɔ |
 | ŋ | Ŋ |

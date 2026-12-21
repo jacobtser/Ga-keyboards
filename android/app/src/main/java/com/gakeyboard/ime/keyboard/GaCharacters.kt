@@ -44,6 +44,58 @@ object GaCharacters {
     fun lowercaseVariants(base: String): List<String> = variantsFor(base, uppercase = false)
 
     /**
+     * c, q and x are not part of the Ga alphabet, so ɛ, ŋ and ɔ take their
+     * QWERTY keys (q, x and c). Each Latin letter is the last option in the
+     * long-press strip of the key that replaced it, so email addresses, URLs
+     * and loanwords stay typeable. v is a Ga letter and keeps its own key.
+     */
+    private val latinFallbacks: Map<String, String> = mapOf("ɛ" to "q", "ŋ" to "x", "ɔ" to "c")
+
+    /**
+     * Ga digraphs and trigraphs (gb, kp, ny, ŋm, ts, shw ...), offered in the
+     * long-press strip of their first letter.
+     */
+    val DIGRAPHS: Map<String, List<String>> = linkedMapOf(
+        "g" to listOf("gb", "gw"),
+        "h" to listOf("hw"),
+        "j" to listOf("jw"),
+        "k" to listOf("kp", "kw"),
+        "n" to listOf("ny"),
+        "ŋ" to listOf("ŋm", "ŋw"),
+        "s" to listOf("sh", "shw"),
+        "t" to listOf("ts", "tsw"),
+    )
+
+    fun latinFallback(base: String): String? = latinFallbacks[base]
+
+    /** True when holding the key opens a strip of alternatives. */
+    fun hasPopup(base: String): Boolean =
+        isVowel(base) || latinFallbacks.containsKey(base) || DIGRAPHS.containsKey(base)
+
+    /**
+     * Everything shown in the long-press strip: vowel forms (or the letter
+     * itself), then Ga digraphs, then any Latin fallback. With shift on,
+     * digraphs are title case (Gb); with caps lock they are all caps (GB).
+     */
+    fun popupVariants(base: String, uppercase: Boolean, allCaps: Boolean = false): List<String> {
+        val caps = uppercase || allCaps
+        val forms = if (isVowel(base)) variantsFor(base, caps) else listOf(if (caps) uppercase(base) else base)
+        val digraphs = DIGRAPHS[base].orEmpty().map {
+            when {
+                allCaps -> uppercaseAll(it)
+                uppercase -> uppercase(it)
+                else -> it
+            }
+        }
+        val fallback = latinFallbacks[base]?.let { if (caps) uppercase(it) else it }
+        return forms + digraphs + listOfNotNull(fallback)
+    }
+
+    /** Uppercases every letter, keeping combining marks in place. */
+    fun uppercaseAll(text: String): String =
+        text.map { upperBases[it] ?: it.uppercaseChar() }.joinToString("")
+
+    /**
      * Uppercases a Ga letter without disturbing combining marks. Kotlin's
      * locale-aware uppercase is deliberately avoided so the result is stable
      * on every device.

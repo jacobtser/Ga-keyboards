@@ -1,373 +1,317 @@
 import SwiftUI
 import UIKit
 
+private enum Brand {
+    static let ink = Color(red: 11 / 255, green: 31 / 255, blue: 42 / 255)
+    static let teal = Color(red: 14 / 255, green: 90 / 255, blue: 102 / 255)
+    static let gold = Color(red: 238 / 255, green: 174 / 255, blue: 41 / 255)
+    static let cream = Color(red: 250 / 255, green: 241 / 255, blue: 225 / 255)
+    static let green = Color(red: 22 / 255, green: 122 / 255, blue: 74 / 255)
+    static let red = Color(red: 196 / 255, green: 42 / 255, blue: 36 / 255)
+}
+
 struct ContentView: View {
 
-    @AppStorage(SharedSettings.Key.themeMode, store: SharedSettings.defaults)
-    private var themeModeRaw = KeyboardThemeMode.system.rawValue
-
-    @AppStorage(SharedSettings.Key.soundEnabled, store: SharedSettings.defaults)
-    private var soundEnabled = true
-
-    @AppStorage(SharedSettings.Key.hapticsEnabled, store: SharedSettings.defaults)
-    private var hapticsEnabled = true
-
-    @State private var sampleText = ""
+    @State private var practice = ""
+    @State private var copiedForm: String?
     @Environment(\.openURL) private var openURL
-
-    private let brandBlue = Color(red: 11 / 255, green: 121 / 255, blue: 174 / 255)
-    private let deepBlue = Color(red: 7 / 255, green: 87 / 255, blue: 121 / 255)
-
-    private var themeMode: KeyboardThemeMode {
-        KeyboardThemeMode(rawValue: themeModeRaw) ?? .system
-    }
-
-    private var preferredScheme: ColorScheme? {
-        switch themeMode {
-        case .system: return nil
-        case .dark: return .dark
-        case .light: return .light
-        }
-    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
+            VStack(spacing: 18) {
+                hero
                 setupCard
-                tryCard
-                appearanceCard
-                voiceCard
-                charactersCard
+                practiceCard
+                alphabetCard
+                chartCard
+                tipsCard
                 privacyCard
-                footer
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
-            .padding(.bottom, 36)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 32)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
-        .tint(brandBlue)
-        .preferredColorScheme(preferredScheme)
+        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .overlay(alignment: .bottom) { copiedToast }
     }
 
-    // MARK: - Header
+    // MARK: Hero
 
-    private var header: some View {
-        HStack(alignment: .center, spacing: 16) {
+    private var hero: some View {
+        VStack(spacing: 14) {
             ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [brandBlue, deepBlue],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                Text("Ga")
-                    .font(GaFont.swiftUIFont(size: 30))
-                    .foregroundColor(.white)
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(Brand.cream)
+                    .frame(width: 92, height: 92)
+                    .shadow(color: .black.opacity(0.35), radius: 10, x: 0, y: 6)
+                Text("Gã")
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .foregroundColor(Brand.ink)
+                KenteStripe()
+                    .frame(width: 92, height: 6)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .offset(y: 34)
             }
-            .frame(width: 72, height: 72)
-            .shadow(color: brandBlue.opacity(0.25), radius: 10, x: 0, y: 6)
+            .padding(.top, 28)
+            .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Ga Keyboard")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-                Text("ɛ · ɔ · ŋ and every vowel intonation")
-                    .font(.subheadline)
+            Text("Gã Keyboard")
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+            Text("Every Gã letter and every tone, on iPhone and iPad.")
+                .font(.callout)
+                .foregroundColor(.white.opacity(0.85))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+            HStack(spacing: 8) {
+                ForEach(["ɛ", "ɔ", "ŋ", "ã́", "ɛ̃̀"], id: \.self) { letter in
+                    Text(letter)
+                        .font(GaFont.swiftUIFont(size: 20))
+                        .foregroundColor(Brand.ink)
+                        .frame(width: 40, height: 40)
+                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Brand.cream))
+                }
+            }
+            .padding(.bottom, 26)
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity)
+        .background(
+            LinearGradient(colors: [Brand.teal, Brand.ink], startPoint: .topLeading, endPoint: .bottomTrailing)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.top, 8)
+    }
+
+    // MARK: Setup
+
+    private var setupCard: some View {
+        Card(title: "Turn it on", systemImage: "keyboard") {
+            VStack(alignment: .leading, spacing: 14) {
+                Step(number: 1, text: "Tap Open Settings below, then tap Keyboards.")
+                Step(number: 2, text: "Turn on Gã. Allow Full Access is optional: it only adds key clicks and haptics.")
+                Step(number: 3, text: "In any text field, tap or hold the globe key and pick Gã.")
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    Label("Open Settings", systemImage: "gear")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .foregroundColor(Brand.ink)
+                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Brand.gold))
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    // MARK: Practice
+
+    private var practiceCard: some View {
+        Card(title: "Try it", systemImage: "character.cursor.ibeam") {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Mi yɛ́ Gã…", text: $practice)
+                    .font(GaFont.swiftUIFont(size: 20))
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill)))
+                    .disableAutocorrection(true)
+                Text("Switch to Gã with the globe key and type here.")
+                    .font(.footnote)
                     .foregroundColor(.secondary)
             }
         }
-        .padding(.bottom, 4)
     }
 
-    // MARK: - Setup
+    // MARK: Alphabet
 
-    private var setupCard: some View {
-        Card {
-            SectionHeader(
-                icon: "keyboard",
-                title: "Set up your keyboard",
-                tint: brandBlue
-            )
-
-            StepRow(number: 1, text: "Open Settings → General → Keyboard → Keyboards → Add New Keyboard.")
-            StepRow(number: 2, text: "Choose Ga Keyboard from the list.")
-            StepRow(number: 3, text: "Tap Ga Keyboard, then turn on Allow Full Access if you want theme and sound settings to sync. Typing works without it.")
-            StepRow(number: 4, text: "In any app, touch a text field and use the globe key to switch to Ga Keyboard.")
-
-            Button {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    openURL(url)
+    private var alphabetCard: some View {
+        Card(title: "The Gã alphabet", systemImage: "character.book.closed") {
+            VStack(alignment: .leading, spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+                    ForEach(GaCharacters.alphabet, id: \.self) { letter in
+                        Text(GaCharacters.uppercase(letter) + letter)
+                            .font(GaFont.swiftUIFont(size: 17))
+                            .frame(maxWidth: .infinity, minHeight: 38)
+                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(.tertiarySystemFill)))
+                    }
                 }
-            } label: {
-                Label("Open Settings", systemImage: "gear")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-        }
-    }
-
-    // MARK: - Try it
-
-    private var tryCard: some View {
-        Card {
-            SectionHeader(icon: "hand.tap", title: "Try it", tint: brandBlue)
-
-            ZStack(alignment: .topLeading) {
-                if sampleText.isEmpty {
-                    Text("Tap here, then use the Ga keyboard. Press and hold a vowel for its intonation strip.")
-                        .font(.system(size: 15))
-                        .foregroundColor(.secondary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 12)
-                        .allowsHitTesting(false)
+                Text("Digraphs: hold the first letter.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 6)], spacing: 6) {
+                    ForEach(GaCharacters.allDigraphs, id: \.self) { cluster in
+                        Text(cluster)
+                            .font(GaFont.swiftUIFont(size: 16))
+                            .foregroundColor(Brand.ink)
+                            .frame(maxWidth: .infinity, minHeight: 32)
+                            .background(Capsule().fill(Brand.gold.opacity(0.85)))
+                    }
                 }
-
-                GaTextEditor(text: $sampleText)
-                    .frame(height: 120)
+                Text("c, q and x are not Gã letters. Hold ɔ, ɛ or ŋ to type them for names, emails and web addresses.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.primary.opacity(0.04))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-            )
-
-            Text("Tip: tap a vowel for its plain form. Press and hold to choose acute, grave, nasal or nasal + tone.")
-                .font(.footnote)
-                .foregroundColor(.secondary)
         }
     }
 
-    // MARK: - Appearance & feedback
+    // MARK: Chart
 
-    private var appearanceCard: some View {
-        Card {
-            SectionHeader(icon: "paintbrush", title: "Appearance & feedback", tint: brandBlue)
-
-            Text("Keyboard theme")
-                .font(.subheadline.weight(.medium))
-
-            Picker("Keyboard theme", selection: Binding(
-                get: { themeMode },
-                set: { themeModeRaw = $0.rawValue }
-            )) {
-                ForEach(KeyboardThemeMode.allCases) { mode in
-                    Text(mode.title).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-
-            Divider()
-
-            Toggle(isOn: $soundEnabled) {
-                Label("Key click sound", systemImage: "speaker.wave.2")
-            }
-
-            Toggle(isOn: $hapticsEnabled) {
-                Label("Vibration", systemImage: "iphone.radiowaves.left.and.right")
-            }
-
-            Text("Theme and feedback settings sync to the keyboard when Allow Full Access is on. Otherwise the keyboard follows the system appearance and uses its defaults.")
-                .font(.footnote)
-                .foregroundColor(.secondary)
-        }
-    }
-
-    // MARK: - Voice
-
-    private var voiceCard: some View {
-        Card {
-            SectionHeader(icon: "mic", title: "Voice input", tint: brandBlue)
-
-            Text("iOS does not let third-party keyboards open the microphone or start dictation. The microphone key on the Ga keyboard shows a reminder instead.")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-
-            Text("To dictate, switch to the system keyboard, tap its microphone key, then switch back to Ga Keyboard. The text you dictate stays in the app you are using.")
-                .font(.footnote)
-                .foregroundColor(.secondary)
-        }
-    }
-
-    // MARK: - Characters
-
-    private var charactersCard: some View {
-        Card {
-            SectionHeader(icon: "character.book.closed", title: "All supported vowel forms", tint: brandBlue)
-
-            ForEach(GaCharacters.vowelBases, id: \.self) { base in
-                let forms = GaCharacters.lowercaseVariants(for: base)
-                HStack(spacing: 6) {
-                    Text(base)
-                        .font(GaFont.swiftUIFont(size: 19))
-                        .foregroundColor(.secondary)
-                        .frame(width: 22, alignment: .leading)
-
-                    ForEach(forms, id: \.self) { form in
-                        Text(form)
-                            .font(GaFont.swiftUIFont(size: 18))
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(Color.primary.opacity(0.05))
-                            )
+    private var chartCard: some View {
+        Card(title: "Vowels and tones", systemImage: "textformat") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Everyday Gã spelling doesn't write tone, so plain vowels are usually enough. The marks are here for teaching, dictionaries and careful writing. Tap any form to copy it.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    VStack(spacing: 6) {
+                        HStack(spacing: 6) {
+                            ForEach(GaCharacters.formShortNames, id: \.self) { name in
+                                Text(name)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundColor(.secondary)
+                                    .frame(width: 56)
+                            }
+                        }
+                        ForEach(GaCharacters.vowelBases, id: \.self) { base in
+                            HStack(spacing: 6) {
+                                ForEach(Array(GaCharacters.lowercaseVariants(for: base).enumerated()), id: \.offset) { item in
+                                    formCell(item.element, name: GaCharacters.formNames[item.offset])
+                                }
+                            }
+                        }
                     }
                 }
             }
-
-            Text("Consonants: b c d f g h j k l m n p r s t w y z, plus ŋ.")
-                .font(.footnote)
-                .foregroundColor(.secondary)
         }
     }
 
-    // MARK: - Privacy
+    private func formCell(_ form: String, name: String) -> some View {
+        Button {
+            UIPasteboard.general.string = form
+            withAnimation(.easeOut(duration: 0.2)) { copiedForm = form }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                withAnimation(.easeIn(duration: 0.2)) {
+                    if copiedForm == form { copiedForm = nil }
+                }
+            }
+        } label: {
+            Text(form)
+                .font(GaFont.swiftUIFont(size: 24))
+                .foregroundColor(.primary)
+                .frame(width: 56, height: 50)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.tertiarySystemFill)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(form), \(name)")
+        .accessibilityHint("Copies it")
+    }
 
-    private var privacyCard: some View {
-        Card {
-            SectionHeader(icon: "lock.shield", title: "Privacy first", tint: brandBlue)
+    @ViewBuilder
+    private var copiedToast: some View {
+        if let form = copiedForm {
+            Text("Copied \(form)")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(Brand.ink)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 10)
+                .background(Capsule().fill(Brand.gold))
+                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 4)
+                .padding(.bottom, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
 
-            Text("This keyboard has no network access and never collects what you type. Settings are stored on your device. Nothing is sent to a server, and no analytics or advertising SDKs are included.")
-                .font(.footnote)
-                .foregroundColor(.secondary)
+    // MARK: Tips
 
-            HStack(spacing: 6) {
-                Image(systemName: "checkmark.seal.fill")
-                    .foregroundColor(brandBlue)
-                Text("No internet permission · No keystroke logging")
-                    .font(.caption.weight(.medium))
-                    .foregroundColor(.secondary)
+    private var tipsCard: some View {
+        Card(title: "Tips", systemImage: "sparkles") {
+            VStack(alignment: .leading, spacing: 12) {
+                Tip(symbol: "hand.point.up.left", text: "Hold a vowel, slide to a tone and let go. Keys with a small dot have more letters when held.")
+                Tip(symbol: "rectangle.topthird.inset.filled", text: "After any vowel, the bar above the keys shows all six forms. Tap one to change the vowel you just typed.")
+                Tip(symbol: "arrow.left.and.right", text: "Hold the space bar and slide to move the cursor.")
+                Tip(symbol: "capslock", text: "Double-tap shift for capitals: Ɛ, Ɔ and Ŋ included.")
+                Tip(symbol: "slider.horizontal.3", text: "The slider button on the keyboard opens themes (Auto, Light, Dark, Kente), sounds and haptics.")
             }
         }
     }
 
-    private var footer: some View {
-        VStack(spacing: 4) {
-            Text("Ga Keyboard 1.0.0")
-                .font(.caption)
-                .foregroundColor(.secondary)
-            Text("Made for Ga speakers in Ghana and everywhere.")
-                .font(.caption2)
+    // MARK: Privacy
+
+    private var privacyCard: some View {
+        Card(title: "Private by design", systemImage: "lock.shield") {
+            Text("Gã Keyboard has no network code and no analytics. Nothing you type is stored or sent anywhere. Full Access is only used for key clicks and haptics.")
+                .font(.subheadline)
                 .foregroundColor(.secondary)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
     }
 }
 
 // MARK: - Building blocks
 
 private struct Card<Content: View>: View {
-
-    private let content: Content
-
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
-    }
+    let title: String
+    let systemImage: String
+    @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            Label(title, systemImage: systemImage)
+                .font(.headline)
+                .foregroundColor(.primary)
             content
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
     }
 }
 
-private struct SectionHeader: View {
-
-    let icon: String
-    let title: String
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(tint)
-                .frame(width: 30, height: 30)
-                .background(tint.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-
-            Text(title)
-                .font(.headline)
-        }
-    }
-}
-
-private struct StepRow: View {
-
+private struct Step: View {
     let number: Int
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             Text("\(number)")
-                .font(.caption.weight(.bold))
-                .foregroundColor(.white)
-                .frame(width: 22, height: 22)
-                .background(Color(red: 11 / 255, green: 121 / 255, blue: 174 / 255))
-                .clipShape(Circle())
-
+                .font(.subheadline.weight(.bold))
+                .foregroundColor(Brand.cream)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Brand.teal))
             Text(text)
                 .font(.subheadline)
-                .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct GaTextEditor: UIViewRepresentable {
+private struct Tip: View {
+    let symbol: String
+    let text: String
 
-    @Binding var text: String
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(text: $text)
-    }
-
-    func makeUIView(context: Context) -> UITextView {
-        let textView = UITextView()
-        textView.backgroundColor = .clear
-        textView.font = GaFont.uiFont(ofSize: 19)
-        textView.delegate = context.coordinator
-        textView.textContainerInset = UIEdgeInsets(top: 10, left: 8, bottom: 10, right: 8)
-        textView.autocorrectionType = .no
-        textView.spellCheckingType = .no
-        textView.smartQuotesType = .no
-        textView.smartDashesType = .no
-        textView.smartInsertDeleteType = .no
-        textView.text = text
-        return textView
-    }
-
-    func updateUIView(_ uiView: UITextView, context: Context) {
-        if uiView.text != text {
-            uiView.text = text
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.body)
+                .foregroundColor(Brand.teal)
+                .frame(width: 24)
+            Text(text)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
     }
+}
 
-    final class Coordinator: NSObject, UITextViewDelegate {
-
-        private let text: Binding<String>
-
-        init(text: Binding<String>) {
-            self.text = text
-        }
-
-        func textViewDidChange(_ textView: UITextView) {
-            text.wrappedValue = textView.text
+private struct KenteStripe: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<10, id: \.self) { index in
+                [Brand.gold, Brand.green, Brand.gold, Brand.red, Color.black][index % 5]
+            }
         }
     }
 }
