@@ -74,11 +74,12 @@ jobs:
           name: ga-keyboard-unsigned-ipa
           path: ios/GaKeyboard-unsigned.ipa
 
-  # After a green build on main, keep the latest installers on the `builds`
-  # branch, so the website (public/download/ga in the Dã́ngme app) can copy
-  # them with plain git instead of downloading Actions artifacts by hand.
+  # After a green build, keep the latest installers on a branch so the website
+  # (public/download/ga in the Dã́ngme app) can copy them with plain git
+  # instead of downloading Actions artifacts by hand. main publishes to
+  # `builds`; any other branch publishes to `builds-<branch>` for testing.
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && !startsWith(github.ref_name, 'builds')
     needs: [android, ios]
     runs-on: ubuntu-latest
     permissions:
@@ -108,4 +109,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -qm "Installers built from ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builds
+          if [ "$GITHUB_REF_NAME" = "main" ]; then target=builds; else target="builds-${GITHUB_REF_NAME//\//-}"; fi
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "builds:${target}"
