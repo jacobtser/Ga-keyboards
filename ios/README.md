@@ -41,6 +41,10 @@ Every push and pull request runs the **CI** workflow. Its `ios` job runs
 keyboard on a GitHub macOS runner, and uploads **ga-keyboard-unsigned-ipa** on
 the run's page under *Artifacts*.
 
+After a green build on `main`, the `publish` job also puts the latest
+`GaKeyboard.apk` and `GaKeyboard-unsigned.ipa` (with `SHA256SUMS.txt`) on the
+`builds` branch, which the website's Gã download page copies from.
+
 Public repositories get GitHub's macOS runners free. A private repository
 needs the account's Actions billing in good standing.
 

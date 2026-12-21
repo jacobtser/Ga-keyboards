@@ -73,3 +73,39 @@ jobs:
         with:
           name: ga-keyboard-unsigned-ipa
           path: ios/GaKeyboard-unsigned.ipa
+
+  # After a green build on main, keep the latest installers on the `builds`
+  # branch, so the website (public/download/ga in the Dã́ngme app) can copy
+  # them with plain git instead of downloading Actions artifacts by hand.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ga-keyboard-debug-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: ga-keyboard-unsigned-ipa
+          path: ipa
+      - name: Commit installers to the builds branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir out
+          cp apk/*.apk out/GaKeyboard.apk
+          cp ipa/GaKeyboard-unsigned.ipa out/GaKeyboard-unsigned.ipa
+          (cd out && sha256sum GaKeyboard.apk GaKeyboard-unsigned.ipa > SHA256SUMS.txt)
+          printf 'Built from %s on %s\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%MZ)" > out/BUILD.txt
+          cd out
+          git init -q -b builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "Installers built from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builds
